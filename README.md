@@ -112,22 +112,39 @@ CREATE TABLE users (
 ### 실행 방법
 
 ```bash
-# 환경 설정
-cp .env.example .env
-
-# 의존성 설치
-npm install   # 또는 pip install -r requirements.txt 등
-
-# 실행
+# 저장소 루트에서 실행 (Node.js 24, Docker Compose 필요)
+docker compose up -d --build backend
+cd frontend
+npm ci
 npm run dev
 ```
+
+Vite 개발 서버에서 [API 상태](http://localhost:5173/api/health)를 열면 백엔드(3000번 포트)로 요청이 전달됩니다. 정상 응답은 `{"status":"ok"}`입니다.
+
+- 백엔드 소스를 수정하면 서버가 자동으로 재시작됩니다.
+- 저장소 루트에서 `docker compose down`으로 백엔드를 종료합니다.
+- Docker 없이 실행하려면 별도 터미널에서 `cd backend && npm ci && npm run dev`를 실행합니다.
+
+### 개발 도구
+
+Node.js 24를 사용합니다. 저장소 루트에서 VS Code를 열고 추천 확장인 Prettier와 ESLint를 설치하면 저장 시 포맷과 자동 수정이 적용됩니다.
+
+각 폴더에서 최초 한 번 `npm ci`로 의존성을 설치합니다. Docker로 백엔드를 실행하더라도 로컬 편집기와 검사를 위해 백엔드 의존성이 필요합니다.
+
+| 명령어 | 동작 |
+|---|---|
+| `npm run format` | Prettier로 코드 정리 |
+| `npm run lint:fix` | ESLint 자동 수정 |
+| `npm run check` | 포맷, 린트, 타입 검사 및 백엔드 단위 테스트 |
+| `npm run build` | 프론트엔드 배포용 빌드 |
+| `npm test` | 백엔드 단위 테스트 |
 
 ### 기술 스택
 
 | 분류 | 사용 기술 |
 |---|---|
-| Frontend |  |
-| Backend |  |
+| Frontend | React, TypeScript, Vite |
+| Backend | Node.js 24, TypeScript, Docker Compose |
 | Database |  |
 | Deployment |  |
 | 기타 |  |
