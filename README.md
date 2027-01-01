@@ -114,13 +114,6 @@
 ### 주요 테이블 스키마
 
 ```sql
-CREATE TABLE rooms (
-  id INT PRIMARY KEY AUTO_INCREMENT,
-  code CHAR(6) NOT NULL UNIQUE,
-  round_seconds INT NOT NULL,
-  status VARCHAR(20) NOT NULL
-);
-
 CREATE TABLE players (
   id INT PRIMARY KEY AUTO_INCREMENT,
   room_id INT NOT NULL,
@@ -129,13 +122,6 @@ CREATE TABLE players (
   is_host BOOLEAN NOT NULL,
   is_bot BOOLEAN NOT NULL,
   is_connected BOOLEAN NOT NULL,
-  FOREIGN KEY (room_id) REFERENCES rooms(id)
-);
-
-CREATE TABLE games (
-  id INT PRIMARY KEY AUTO_INCREMENT,
-  room_id INT NOT NULL,
-  status VARCHAR(20) NOT NULL,
   FOREIGN KEY (room_id) REFERENCES rooms(id)
 );
 
@@ -163,23 +149,6 @@ CREATE TABLE rounds (
   FOREIGN KEY (game_id) REFERENCES games(id)
 );
 
-CREATE TABLE companies (
-  id INT PRIMARY KEY AUTO_INCREMENT,
-  name VARCHAR(30) NOT NULL UNIQUE,
-  start_price INT NOT NULL
-);
-
-CREATE TABLE round_prices (
-  id INT PRIMARY KEY AUTO_INCREMENT,
-  round_id INT NOT NULL,
-  company_id INT NOT NULL,
-  base_price INT NOT NULL,
-  trade_price INT NOT NULL,
-  UNIQUE (round_id, company_id),
-  FOREIGN KEY (round_id) REFERENCES rounds(id),
-  FOREIGN KEY (company_id) REFERENCES companies(id)
-);
-
 CREATE TABLE holdings (
   id INT PRIMARY KEY AUTO_INCREMENT,
   game_player_id INT NOT NULL,
@@ -201,23 +170,6 @@ CREATE TABLE trades (
   price INT NOT NULL,
   FOREIGN KEY (round_id) REFERENCES rounds(id),
   FOREIGN KEY (game_player_id) REFERENCES game_players(id),
-  FOREIGN KEY (company_id) REFERENCES companies(id)
-);
-
-CREATE TABLE events (
-  id INT PRIMARY KEY AUTO_INCREMENT,
-  round_no INT NOT NULL,
-  true_text VARCHAR(300) NOT NULL,
-  false_text VARCHAR(300) NOT NULL
-);
-
-CREATE TABLE event_effects (
-  id INT PRIMARY KEY AUTO_INCREMENT,
-  event_id INT NOT NULL,
-  company_id INT NOT NULL,
-  change_rate INT NOT NULL,
-  UNIQUE (event_id, company_id),
-  FOREIGN KEY (event_id) REFERENCES events(id),
   FOREIGN KEY (company_id) REFERENCES companies(id)
 );
 
