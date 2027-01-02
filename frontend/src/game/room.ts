@@ -1,3 +1,4 @@
+import type { Company, Portfolio } from './market'
 import { queryOptions } from '@tanstack/react-query'
 import { request } from '../shared/api/request'
 
@@ -30,7 +31,8 @@ export type Playing = Base & {
   phase: Phase
   round: number
   remainingSeconds: number
-  me: Me & { isReady: boolean }
+  companies: Company[]
+  me: Me & Portfolio & { isReady: boolean }
   readyCount: number
   myClue: Clue
   rumors: Rumor[]

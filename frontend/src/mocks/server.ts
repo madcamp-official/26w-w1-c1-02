@@ -1,9 +1,18 @@
+import { companies, execute, initialPortfolio } from './market'
+import type { Order, Portfolio } from '../game/market'
 import { http, HttpResponse, getResponse } from 'msw'
 import type { Plugin } from 'vite'
 import type { RoomState, Screen, Player } from '../game/room'
 
 import { clues } from './clues'
-type Member = Player & { token: string; lastSeen: number; shared: boolean | null; checked: boolean }
+type Member = Player & {
+  account: Portfolio
+  finishedTrading: boolean
+  token: string
+  lastSeen: number
+  shared: boolean | null
+  checked: boolean
+}
 type Room = {
   players: Member[]
   screen: Screen
@@ -18,6 +27,8 @@ const fail = (status: number, message: string) => HttpResponse.json({ message },
 function add(room: Room, nickname: string, isBot = false) {
   const player = {
     nickname,
+    account: initialPortfolio(),
+    finishedTrading: false,
     shared: null,
     checked: false,
     isBot,
@@ -44,6 +55,7 @@ function cleanup() {
 }
 function select(room: Room, screen: Screen) {
   if (screen === 'FINISHED') room.lastParticipantId = room.nextId - 1
+  const newGame = room.screen === 'LOBBY' || room.screen === 'FINISHED'
   room.screen = screen
   room.since = Date.now()
   if (screen === 'LOBBY' || screen === 'SHARE')
@@ -53,6 +65,9 @@ function select(room: Room, screen: Screen) {
       add(room, ['여우', '고래', '불개미'][room.players.length - 1], true)
   room.players.forEach((p, i) => {
     p.checked = false
+    p.finishedTrading = false
+    if (screen === 'LOBBY' || newGame) p.account = initialPortfolio()
+    else if (screen === 'SHARE') p.account.tradeCount = 0
     if (screen === 'SHARE' || screen === 'LOBBY') p.shared = p.isBot ? i !== 1 : null
     else p.shared ??= true
   })
@@ -62,7 +77,11 @@ function ready(p: Member, screen: Screen) {
   return (
     p.isBot ||
     !p.isConnected ||
-    (screen === 'SHARE' ? p.shared !== null : screen === 'CHECK' && p.checked)
+    (screen === 'SHARE'
+      ? p.shared !== null
+      : screen === 'TRADE'
+        ? p.finishedTrading
+        : screen === 'CHECK' && p.checked)
   )
 }
 function duration(room: Room, phase: keyof typeof seconds) {
@@ -76,13 +95,13 @@ function advance(room: Room) {
     p.isConnected = !p.hasLeft && (p.isBot || now - p.lastSeen < 10000)
     if (!p.isConnected) p.shared ??= true
   }
-  while (room.screen === 'SHARE' || room.screen === 'CHECK') {
+  while (room.screen === 'SHARE' || room.screen === 'CHECK' || room.screen === 'TRADE') {
     const deadline = room.since + duration(room, room.screen) * 1000
     if (now < deadline && !room.players.every((p) => ready(p, room.screen))) break
     room.players.forEach((p) => {
       p.shared ??= true
     })
-    room.screen = room.screen === 'SHARE' ? 'CHECK' : 'TRADE'
+    room.screen = room.screen === 'SHARE' ? 'CHECK' : room.screen === 'CHECK' ? 'TRADE' : 'RESULT'
     room.since = Math.min(now, deadline)
   }
 }
@@ -130,7 +149,9 @@ function state(room: Room, member: Member): RoomState {
     readyCount: room.players.filter((p) => !p.hasLeft && ready(p, screen)).length,
     myClue: { true: pair.true, false: pair.false, sharedIsTrue: member.shared },
     rumors,
+    companies,
     me: {
+      ...member.account,
       playerId,
       isReady: ready(member, screen),
       totalAsset: screen === 'RESULT' ? 10182400 : 10000000,
@@ -172,7 +193,7 @@ const handlers = [
   ),
   http.all('*/api/rooms/:code/:action', async ({ request, params }) => {
     const body = request.body
-      ? ((await request.json()) as { isTrue?: boolean; phase?: string })
+      ? ((await request.json()) as Partial<Order> & { isTrue?: boolean; phase?: string })
       : {}
     cleanup()
     const room = rooms.get(String(params.code))
@@ -202,7 +223,17 @@ const handlers = [
       advance(room)
       return HttpResponse.json({ isTrue: me.shared, isReady: true })
     }
+    if (params.action === 'trades') {
+      if (room.screen !== 'TRADE' || me.finishedTrading) return fail(409, '거래가 종료됐어요.')
+      return execute(me.account, body ?? {})
+    }
     if (params.action === 'ready') {
+      if (body?.phase === 'TRADE') {
+        if (room.screen !== 'TRADE' || me.finishedTrading) return fail(409, '거래가 종료됐어요.')
+        me.finishedTrading = true
+        advance(room)
+        return HttpResponse.json({ isReady: true })
+      }
       if (body?.phase !== 'CHECK' || room.screen !== 'CHECK' || me.checked)
         return fail(409, '이미 완료했거나 소문 확인이 끝났어요.')
       me.checked = true

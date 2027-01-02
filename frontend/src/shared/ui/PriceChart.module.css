@@ -1,0 +1,72 @@
+.chart {
+  position: relative;
+  height: 100%;
+  font: 400 14px/20px var(--font);
+}
+.plot {
+  position: absolute;
+  inset: 9% 12% 20% 1.5%;
+}
+.plot svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.grid {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px solid #e6e8ed;
+}
+.grid span {
+  position: absolute;
+  left: 104%;
+  transform: translateY(-50%);
+  color: #535c69;
+}
+.day {
+  position: absolute;
+  top: calc(100% + 20px);
+  transform: translateX(-50%);
+  color: #535c69;
+  white-space: nowrap;
+}
+.plot button {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+}
+.plot button::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  background: white;
+}
+.plot button[data-current='true']::after,
+.plot button[data-active='true']::after {
+  width: 10px;
+  height: 10px;
+  background: currentColor;
+}
+.tip {
+  pointer-events: none;
+  position: absolute;
+  transform: translate(-50%, -125%);
+  background: #18252b;
+  color: white;
+  border-radius: 8px;
+  padding: 5px 10px;
+  white-space: nowrap;
+}
+@media (max-height: 810px) {
+  .day {
+    top: calc(100% + 7px);
+  }
+}

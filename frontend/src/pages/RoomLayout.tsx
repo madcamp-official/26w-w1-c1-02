@@ -1,3 +1,4 @@
+import { Trading } from '../features/trading/Trading'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Navigate, useBlocker, useNavigate, useOutletContext, useParams } from 'react-router'
@@ -106,7 +107,7 @@ function ConnectedRoom({ session }: { session: Session }) {
           round={data.round}
           seconds={remaining}
           asset={data.me?.totalAsset}
-          trading={data.phase === 'TRADE'}
+          trading={data.phase === 'TRADE' && !data.me.tradeCount}
         />
       )}
       {!error && missing && missing.length > 0 && (
@@ -138,6 +139,13 @@ function ConnectedRoom({ session }: { session: Session }) {
               key={phaseKey}
               session={session}
               state={playing}
+              locked={!!error || remaining === 0 || blocked}
+            />
+          ) : playing?.phase === 'TRADE' ? (
+            <Trading
+              key={phaseKey}
+              state={playing}
+              session={session}
               locked={!!error || remaining === 0 || blocked}
             />
           ) : (

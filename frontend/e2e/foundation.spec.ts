@@ -10,7 +10,7 @@ for (const [width, height] of [
     await page.screenshot({ path: testInfo.outputPath('home.png') })
     await page.getByLabel('닉네임').fill('지민')
     await page.locator('button[type=submit]').click()
-    await expect(page.getByRole('heading')).toHaveText('대기실')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('대기실')
     const url = page.url()
     const capture = async (name: string) => {
       expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(height)
@@ -19,7 +19,7 @@ for (const [width, height] of [
     }
     await capture('lobby')
     await page.getByRole('button', { name: '게임 시작' }).click()
-    await expect(page.getByRole('heading')).toHaveText('정보 공유')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('정보 공유')
     await expect(page.getByRole('timer')).toHaveCSS('color', 'rgb(181, 255, 218)')
     await expect(page.getByRole('timer')).toHaveCSS('font-size', '26px')
     if (width === 1440) {
@@ -43,16 +43,23 @@ for (const [width, height] of [
       LOBBY: '대기실',
     })) {
       await page.getByRole('combobox').selectOption(value)
-      await expect(page.getByRole('heading')).toHaveText(title)
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(title)
       expect(page.url()).toBe(url)
       if (value === 'CHECK') {
         await expect(page.locator('[data-phase-intro]')).toHaveCount(0)
         await capture('check')
       }
       if (value === 'TRADE') {
+        await expect(page.locator('[data-phase-intro]')).toHaveCount(0)
+        await page.keyboard.press('Shift+d')
         await capture('trade')
         if (width === 1440)
           expect(await page.getByRole('timer').boundingBox()).toMatchObject({ x: 236, y: 87 })
+        await page.getByRole('button', { name: '10주 즉시 매수' }).click()
+        await expect(page.getByText(/주문 가능 9,240,000원/)).toBeVisible()
+        await expect(page.getByRole('button', { name: /체결 1건/ })).toBeEnabled()
+        await capture('fill')
+        await page.keyboard.press('Shift+d')
       }
       if (value === 'RESULT') await expect(page.getByText('10,182,400원')).toBeVisible()
       if (value === 'FINISHED') await expect(page.getByRole('timer')).toHaveCount(0)

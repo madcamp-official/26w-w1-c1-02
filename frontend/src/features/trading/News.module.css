@@ -1,0 +1,94 @@
+.news {
+  border-radius: 22px;
+  background: white;
+  padding: 26px;
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  min-height: 0;
+  overflow: auto;
+}
+.news h2 {
+  margin: 0;
+  font: 700 22px/32px var(--font);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.news h2 small {
+  font: 400 14px/20px var(--font);
+  color: #535c69;
+}
+.news section {
+  border-bottom: 1px solid #dee3e8;
+  min-height: 129px;
+  margin-bottom: 19px;
+  padding-bottom: 10px;
+}
+.news p {
+  font: 400 16px/24px var(--font);
+  color: #424954;
+  margin-top: 4px;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.news section p {
+  margin-top: 7px;
+}
+.summaries {
+  display: grid;
+  grid-template-rows: repeat(3, 1fr);
+  margin: 5px 0 6px;
+}
+.summaries article {
+  border-bottom: 1px solid #f3f5f8;
+  padding: 16px 0 9px;
+}
+.news > button {
+  text-align: left;
+  color: #1a53b5;
+  font: var(--strong);
+  height: 27px;
+}
+.news > button span {
+  margin-left: 6px;
+}
+.modal {
+  width: min(1020px, 90vw);
+  height: min(610px, 85dvh);
+  border: 0;
+  padding: 0;
+  border-radius: 24px;
+}
+.modal::backdrop {
+  background: #001e19a6;
+}
+.modal button {
+  position: absolute;
+  right: 18px;
+  top: 13px;
+  width: 44px;
+  height: 44px;
+  font-size: 30px;
+  color: var(--table);
+}
+@media (max-height: 870px) {
+  .news {
+    padding: 16px 22px;
+  }
+  .news section {
+    min-height: 0;
+    margin-bottom: 8px;
+  }
+  .news section p {
+    margin-top: 2px;
+  }
+  .summaries article {
+    padding: 6px 0;
+  }
+  .news p {
+    line-height: 21px;
+  }
+  .modal button {
+    top: 5px;
+  }
+}
