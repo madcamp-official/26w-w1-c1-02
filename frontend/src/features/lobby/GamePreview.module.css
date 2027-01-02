@@ -562,3 +562,17 @@
     animation: none !important;
   }
 }
+@media (max-width: 959px) {
+  .frame {
+    width: min(86%, 36dvh, 380px);
+    min-width: 210px;
+    aspect-ratio: 1.25;
+    justify-self: center;
+    border-radius: 15px;
+  }
+}
+@media (min-width: 710px) and (max-width: 959px) and (orientation: landscape) {
+  .frame {
+    width: 100%;
+  }
+}

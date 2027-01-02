@@ -84,28 +84,101 @@
   color: #ff8585;
 }
 @media (max-width: 959px), (max-height: 709px) {
-  .status,.status[data-trading='true'] {
-    margin:0;
-    transform:none;
-    height:62px;
-    position:sticky;
-    top:0;
-    z-index:2;
-    background:var(--table);
+  .status,
+  .status[data-trading='true'] {
+    margin: 0;
+    transform: none;
+    height: 62px;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--table);
   }
 }
 @media (max-width: 600px) {
-  .brand {font-size:clamp(17px,4.8vw,23px); gap:6px;letter-spacing:-.6px}
-  .brand img {width:26px;height:26px}
-  .exit,.finished {font-size:14px; margin:0}
-  .status {grid-template-columns:auto auto 1fr;gap:10px}
-  .round {width:auto;padding-right:10px;font:var(--badge)}
-  .assets,.clock {gap:5px}
-  .assets {font-size:13px}
-  .assets strong,.clock {font-size:clamp(16px,4.7vw,22px);line-height:1.25}
-  .clock::before {width:16px;height:16px}
+  .brand {
+    font-size: clamp(17px, 4.8vw, 23px);
+    gap: 6px;
+    letter-spacing: -0.6px;
+  }
+  .brand img {
+    width: 26px;
+    height: 26px;
+  }
+  .exit,
+  .finished {
+    font-size: 14px;
+    margin: 0;
+  }
+  .status {
+    grid-template-columns: auto auto 1fr;
+    gap: 10px;
+  }
+  .round {
+    width: auto;
+    padding-right: 10px;
+    font: var(--badge);
+  }
+  .assets,
+  .clock {
+    gap: 5px;
+  }
+  .assets {
+    font-size: 13px;
+  }
+  .assets strong,
+  .clock {
+    font-size: clamp(16px, 4.7vw, 22px);
+    line-height: 1.25;
+  }
+  .clock::before {
+    width: 16px;
+    height: 16px;
+  }
 }
-@media(max-width:440px) {
-  .assets {flex-direction:column;align-items:flex-end;gap:0;line-height:16px}
-  .round {font-size:13px}
+@media (max-width: 440px) {
+  .assets {
+    line-height: 16px;
+  }
+  .round {
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 600px) {
+  .status,
+  .status[data-trading='true'] {
+    height: 52px;
+    gap: clamp(5px, 2vw, 10px);
+  }
+  .round {
+    border: 0;
+    padding: 0;
+    white-space: nowrap;
+  }
+  .clock::before,
+  .exit img {
+    display: none;
+  }
+  .assets {
+    flex-direction: row;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .assets strong,
+  .clock {
+    font-size: clamp(16px, 4.55vw, 20px);
+  }
+  .finished {
+    font-size: 12px;
+  }
+}
+@media (max-width: 370px) {
+  .assets {
+    flex-direction: column;
+    align-items: end;
+    gap: 0;
+  }
 }

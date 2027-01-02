@@ -44,7 +44,6 @@
   position: fixed;
   inset: 0;
   z-index: 3;
-  background: var(--table) url('../shared/assets/table.svg') center/100% 100% no-repeat;
   display: grid;
   place-items: center;
   font: var(--number);
@@ -109,4 +108,23 @@
 
 .intro + main {
   --phase-play-state: paused;
+}
+
+@media (max-width: 680px), (max-height: 500px) {
+  .opening {
+    font-size: min(12vw, 14dvh);
+    line-height: 1.25;
+  }
+  .opening img {
+    width: min(42vw, 40dvh);
+    height: auto;
+  }
+  .dialog {
+    padding: 26px 18px;
+  }
+  .notice {
+    width: max-content;
+    max-width: 92vw;
+    overflow-wrap: anywhere;
+  }
 }

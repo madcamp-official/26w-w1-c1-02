@@ -25,7 +25,7 @@ export type Player = {
 export type Card = { title: string; subtitle: string; text: string }
 export type Clue = { true: Card; false: Card; sharedIsTrue: boolean | null }
 export type Rumor = { playerId: number; text: string; summary: string }
-type Base = { roundSeconds: 30 | 120; players: Player[] }
+type Base = { isPublic: boolean; roundSeconds: 30 | 120; players: Player[] }
 type Me = { playerId: number; totalAsset: number }
 export type Playing = Base & {
   status: 'PLAYING'

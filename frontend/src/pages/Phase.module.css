@@ -6,7 +6,7 @@
   overflow: hidden;
 }
 .body {
-  height: max(460px, calc(100dvh - 266px));
+  height: max(460px, calc(var(--stage) - 266px));
   display: flow-root;
 }
 .footer {
@@ -42,9 +42,31 @@
 }
 @media (max-height: 810px) {
   .body {
-    height: max(464px, calc(100dvh - 248px));
+    height: max(462px, calc(var(--stage) - 248px));
   }
   .footer {
     height: 78px;
+  }
+}
+
+@media (max-width: 959px) {
+  .body {
+    height: max(340px, calc(100dvh - var(--header) - 184px));
+  }
+  .footer {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 10px;
+    height: auto;
+    min-height: 122px;
+    padding: 10px 0 max(16px, env(safe-area-inset-bottom));
+  }
+  .footer button,
+  .footer strong {
+    width: min(100%, 540px);
+  }
+  .footer span {
+    font: var(--badge);
   }
 }

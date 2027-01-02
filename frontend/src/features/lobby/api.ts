@@ -1,7 +1,7 @@
 import type { Session } from '../../game/room'
 import { ApiError, request } from '../../shared/api/request'
 
-type Entry = { nickname: string } & ({ code: string } | { roundSeconds: 30 | 120 })
+type Entry = { nickname: string } & ({ code: string } | { quick: boolean })
 export async function enterRoom(entry: Entry): Promise<Session> {
   if ('code' in entry) {
     const { code, nickname } = entry
@@ -11,7 +11,11 @@ export async function enterRoom(entry: Entry): Promise<Session> {
     })
     return { ...participant, code }
   }
-  return request<Session>('rooms', { method: 'POST', body: entry })
+  const { nickname, quick } = entry
+  return request<Session>(quick ? 'rooms/quick' : 'rooms', {
+    method: 'POST',
+    body: quick ? { nickname } : { nickname, roundSeconds: 120 },
+  })
 }
 
 export function roomAction({ token, code }: Session, action: 'start' | 'leave') {

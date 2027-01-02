@@ -135,3 +135,43 @@
     transform: translateY(0);
   }
 }
+
+@media (max-width: 680px) {
+  .chat {
+    border-radius: 18px;
+    height: 100%;
+  }
+  .heading {
+    font: var(--emphasis);
+    min-height: 54px;
+    padding-inline: 16px;
+  }
+  .heading svg {
+    display: none;
+  }
+  .chat ol {
+    padding: 16px;
+    gap: 15px;
+  }
+  .chat li {
+    padding-left: 44px;
+    gap: 4px;
+  }
+  .chat li[data-mine='true'] {
+    padding-inline: 0 44px;
+  }
+  .chat li > span {
+    width: 34px;
+    height: 34px;
+    font: var(--strong);
+  }
+  .chat b {
+    font: var(--badge);
+  }
+  .chat p {
+    font: 400 15px/1.46 var(--font);
+    text-align: left;
+    padding: 10px 12px;
+    word-break: normal;
+  }
+}

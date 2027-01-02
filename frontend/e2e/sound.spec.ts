@@ -146,7 +146,12 @@ for (const fast of [false, true]) {
     })
     await page.goto('/')
     await page.getByLabel('닉네임').fill('지민')
-    if (fast) await page.getByText('빠르게 30초').click()
+    if (fast)
+      await page.route('**/api/rooms', (route) =>
+        route.continue({
+          postData: JSON.stringify({ ...route.request().postDataJSON(), roundSeconds: 30 }),
+        }),
+      )
     await page.locator('button[type=submit]').click()
     await page.getByRole('button', { name: '게임 시작' }).click()
     await expect

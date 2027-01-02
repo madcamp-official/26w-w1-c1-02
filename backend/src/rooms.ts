@@ -20,40 +20,74 @@ export function parseNickname(value: unknown) {
   return nickname
 }
 
-// 방 만들기: 방을 저장하고, 만든 사람을 방장으로 넣는다.
-export async function createRoom(nickname: string, roundSeconds: number) {
-  // 코드가 겹치면 500으로 끝남, 방이 많아지면 재시도를 넣는다.
+async function newRoom(
+  connection: PoolConnection,
+  nickname: string,
+  roundSeconds: number,
+  isPublic: boolean,
+) {
   const code = makeRoomCode()
-  const token = randomUUID()
-  // 방과 방장은 둘 다 저장되거나, 둘 다 저장되지 않아야 한다.
-  return transaction(async (connection) => {
-    const [room] = await connection.execute<ResultSetHeader>(
-      `INSERT INTO rooms (code, round_seconds, status) VALUES (?, ?, 'LOBBY')`,
-      [code, roundSeconds],
-    )
-    const playerId = await addPlayer(connection, room.insertId, nickname, token)
-    await assignHost(connection, room.insertId)
-    return { code, playerId, token }
-  })
+  const [room] = await connection.execute<ResultSetHeader>(
+    "INSERT INTO rooms (code, round_seconds, status, is_public) VALUES (?, ?, 'LOBBY', ?)",
+    [code, roundSeconds, isPublic],
+  )
+  return { code, ...(await admit(connection, room.insertId, nickname)) }
 }
 
-// 방 참가: 게임 중이거나 4명이 찼으면 막고, 아니면 참가자로 넣는다.
-export async function joinRoom(code: string, nickname: string) {
+// 코드로 만드는 방은 항상 비밀방이다.
+export function createRoom(nickname: string, roundSeconds: number) {
+  return transaction((connection) => newRoom(connection, nickname, roundSeconds, false))
+}
+
+async function admit(connection: PoolConnection, roomId: number, nickname: string) {
   const token = randomUUID()
+  const playerId = await addPlayer(connection, roomId, nickname, token)
+  await assignHost(connection, roomId)
+  return { playerId, token }
+}
+
+async function countPeople(connection: PoolConnection, roomId: number) {
+  await removeIdlePlayers(connection, roomId)
+  const [[row]] = await connection.execute<RowDataPacket[]>(
+    'SELECT COUNT(*) AS people FROM players WHERE room_id = ? AND NOT has_left AND NOT is_bot',
+    [roomId],
+  )
+  return Number(row.people)
+}
+
+export function joinRoom(code: string, nickname: string) {
   return transaction(async (connection) => {
     const room = await lockRoom(connection, code)
     if (room.status === 'PLAYING') throw new ApiError(409, '이미 게임 중인 방이에요')
-    await removeIdlePlayers(connection, room.id)
+    if ((await countPeople(connection, room.id)) >= 4) throw new ApiError(409, '방이 가득 찼어요')
+    return admit(connection, room.id, nickname)
+  })
+}
 
-    const [players] = await connection.execute<RowDataPacket[]>(
-      'SELECT id FROM players WHERE room_id = ? AND NOT has_left AND NOT is_bot',
-      [room.id],
+export function quickJoin(nickname: string) {
+  return transaction(async (connection) => {
+    // 공개방이 하나도 없을 때도 첫 요청이 만든 방을 다음 요청이 볼 수 있게 한다.
+    const [locks] = await connection.query<RowDataPacket[]>(
+      'SELECT id FROM quick_match_lock WHERE id = 1 FOR UPDATE',
     )
-    if (players.length >= 4) throw new ApiError(409, '방이 가득 찼어요')
+    if (!locks.length) throw new Error('빠른 참가 초기 설정이 필요합니다')
+    for (;;) {
+      const [[candidate]] = await connection.query<RowDataPacket[]>(`
+        SELECT r.code FROM rooms r
+        WHERE r.is_public = TRUE AND r.status = 'LOBBY'
+          AND (SELECT COUNT(*) FROM players p WHERE p.room_id = r.id
+            AND NOT p.has_left AND NOT p.is_bot
+            AND p.last_seen_at >= UTC_TIMESTAMP() - INTERVAL 2 MINUTE) BETWEEN 1 AND 3
+        ORDER BY r.id LIMIT 1`)
+      if (!candidate) return newRoom(connection, nickname, 120, true)
 
-    const playerId = await addPlayer(connection, room.id, nickname, token)
-    await assignHost(connection, room.id)
-    return { playerId, token }
+      // 코드 참가, 퇴장, 게임 시작이 먼저 처리됐을 수 있어 방을 잠근 뒤 다시 확인한다.
+      const room = await lockRoom(connection, candidate.code)
+      if (room.status !== 'LOBBY' || !room.is_public) continue
+      const count = await countPeople(connection, room.id)
+      if (count > 0 && count < 4)
+        return { code: candidate.code as string, ...(await admit(connection, room.id, nickname)) }
+    }
   })
 }
 
@@ -73,7 +107,7 @@ export async function leaveRoom(code: string, token: string | undefined) {
 // 그래서 마지막 한 자리에 두 명이 동시에 들어올 수 없다.
 export async function lockRoom(connection: PoolConnection, code: string) {
   const [rooms] = await connection.execute<RowDataPacket[]>(
-    'SELECT id, status, round_seconds FROM rooms WHERE code = ? FOR UPDATE',
+    'SELECT id, status, round_seconds, is_public FROM rooms WHERE code = ? FOR UPDATE',
     [code],
   )
   if (!rooms[0]) throw new ApiError(404, '방을 찾을 수 없어요')

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { signed, won } from '../../game/market'
 import { percent, spotlight } from '../../game/results'
@@ -115,6 +115,7 @@ export function RoundResult({
   session: Session
   locked: boolean
 }) {
+  const [showStats, setShowStats] = useState(false)
   const client = useQueryClient()
   const ready = useMutation({
     mutationFn: () =>
@@ -134,7 +135,15 @@ export function RoundResult({
   return (
     <div className={s.round}>
       <h1 className={s.hidden}>라운드 결과</h1>
-      <div className={s.panel}>
+      <div className={s.panel} data-stats={showStats}>
+        <div className={s.sections} role="group" aria-label="라운드 결과 보기">
+          <button aria-pressed={!showStats} onClick={() => setShowStats(false)}>
+            실제 사건
+          </button>
+          <button aria-pressed={showStats} onClick={() => setShowStats(true)}>
+            손익과 시세
+          </button>
+        </div>
         <Events events={result.events} players={players} companies={companies} me={me.playerId} />
         <div className={s.stats}>
           <section>

@@ -23,7 +23,7 @@
   display: grid;
   grid-template-columns: 706.33fr 461.67fr;
   gap: 24px;
-  height: clamp(512px, calc(100dvh - 202px), 566px);
+  height: clamp(512px, calc(var(--stage) - 202px), 566px);
 }
 .entry {
   background: white;
@@ -38,12 +38,9 @@
   padding: 0;
   min-width: 0;
 }
-.tabs,
-.options {
+.tabs {
   display: flex;
   color: #161a21;
-}
-.tabs {
   height: 58.09px;
   border-radius: 14px;
   padding: 5px;
@@ -80,27 +77,26 @@
   color: #526372;
   font: 400 14px/20px var(--font);
 }
-.options {
-  gap: 12px;
-  margin-top: 8.68px;
-}
-.options button {
-  flex: 1;
-  background: #f3f5f8;
-  border-radius: 13px;
-  height: 52px;
-}
-.options button[aria-pressed='true'] {
-  box-shadow: inset 0 0 0 1px #161a21;
-}
+.quick,
 .submit {
   width: 100%;
+  height: 62px;
   border-radius: 13px;
+  font: var(--label);
+}
+.quick {
+  background: var(--table);
+  color: white;
+  margin-top: 24px;
+}
+.submit {
+  margin-top: 16px;
   background: #161a21;
   color: white;
-  height: 62px;
-  margin-top: 36px;
-  font: var(--label);
+}
+.quick + .submit {
+  background: #f3f5f8;
+  color: #18252b;
 }
 .entry label + .submit {
   margin-top: -3.5px;
@@ -121,7 +117,83 @@
   .entry label {
     margin-bottom: 26px;
   }
+  .quick {
+    margin-top: 14px;
+  }
+}
+
+@media (min-width: 960px) {
+  .intro h1 {
+    font-size: clamp(46px, 4.6vw, 64px);
+  }
+  .panels {
+    height: auto;
+    min-height: clamp(512px, calc(100dvh - 202px), 566px);
+  }
+}
+@media (max-width: 959px) {
+  .home {
+    max-width: 500px;
+    margin: auto;
+    padding: clamp(6px, 2dvh, 24px) 0 22px;
+  }
+  .intro {
+    display: block;
+    text-align: center;
+    height: auto;
+    margin-bottom: 16px;
+  }
+  .intro h1 {
+    font-size: clamp(24px, 7.1vw, 36px);
+    line-height: 1.35;
+  }
+  .intro p {
+    font-size: clamp(13px, 3.7vw, 16px);
+    text-align: center;
+    line-height: 1.55;
+    margin-top: 6px;
+  }
+  .intro br {
+    display: none;
+  }
+  .panels {
+    height: auto;
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(12px, 2.6dvh, 24px);
+  }
+  .entry {
+    padding: 20px;
+    border-radius: 20px;
+  }
+  .tabs,
+  .entry label {
+    margin-bottom: 20px;
+  }
+  .tabs {
+    height: 48px;
+    font: var(--strong);
+  }
+  .entry input {
+    height: 48px;
+    margin-top: 5px;
+  }
+  .quick,
   .submit {
-    margin-top: 26px;
+    height: 54px;
+    margin-top: 12px;
+  }
+}
+@media (max-width: 360px) {
+  .entry {
+    padding: 15px;
+  }
+}
+@media (min-width: 710px) and (max-width: 959px) and (orientation: landscape) {
+  .home {
+    max-width: none;
+  }
+  .panels {
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
   }
 }

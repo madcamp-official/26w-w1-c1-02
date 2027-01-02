@@ -35,6 +35,7 @@ export async function getState(code: string, token: string | undefined) {
     // 3. 대기실 모양을 기본으로 하고, 게임 정보가 있으면 덮어쓴다.
     return {
       status: room.status,
+      isPublic: Boolean(room.is_public),
       roundSeconds: room.round_seconds,
       round: null,
       roundTitle: null,

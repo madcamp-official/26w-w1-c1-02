@@ -98,11 +98,24 @@ export function Trading({ state, session, locked, opening }: Props) {
               {rate !== null && ' (' + (rate > 0 ? '+' : '') + rate.toFixed(2) + '%)'}
             </span>
             <div className={s.assets}>
-              보유 {held.toLocaleString()}주&emsp;·&emsp;주문 가능 {won(me.cash)}
-              {holding && held > 0 && (
+              <div>
+                <span>보유 {held.toLocaleString()}주</span>
+                <span className={s.separator}>&emsp;·&emsp;</span>
+                <span>주문 가능 {won(me.cash)}</span>
+              </div>
+              {holding && held > 0 ? (
                 <div>
-                  평균 {won(Math.round(holding.avgPrice))}&emsp;·&emsp;평가손익{' '}
-                  <b className={profit > 0 ? s.up : profit < 0 ? s.down : ''}>{signed(profit)}</b>
+                  <span>평균 {won(Math.round(holding.avgPrice))}</span>
+                  <span className={s.separator}>&emsp;·&emsp;</span>
+                  <span>
+                    평가손익{' '}
+                    <b className={profit > 0 ? s.up : profit < 0 ? s.down : ''}>{signed(profit)}</b>
+                  </span>
+                </div>
+              ) : (
+                <div className={s.noPosition}>
+                  <span>평균 —</span>
+                  <span>평가손익 —</span>
                 </div>
               )}
             </div>
@@ -212,11 +225,11 @@ export function Trading({ state, session, locked, opening }: Props) {
       <footer className={s.footer}>
         <div role="status">
           {mutation.isError ? (
-            mutation.error instanceof ApiError && mutation.error.status < 500 ? (
-              mutation.error.message
-            ) : (
-              '요청 결과를 확인하지 못했어요. 잔액과 체결 건수를 확인해 주세요.'
-            )
+            <span role="alert">
+              {mutation.error instanceof ApiError && mutation.error.status < 500
+                ? mutation.error.message
+                : '요청 결과를 확인하지 못했어요. 잔액과 체결 건수를 확인해 주세요.'}
+            </span>
           ) : mutation.isPending ? (
             '처리 중…'
           ) : invalid && !me.isReady ? (
@@ -224,9 +237,14 @@ export function Trading({ state, session, locked, opening }: Props) {
           ) : receipt && filled ? (
             <>
               <b>✓&emsp;{receipt.side === 'BUY' ? '매수' : '매도'} 완료</b>
-              {filled.name} {receipt.quantity}주 · {won(filled.price * receipt.quantity)}
+              <span>
+                <span className={s.receiptName}>{filled.name} </span>
+                {receipt.quantity}주 · {won(filled.price * receipt.quantity)}
+              </span>
             </>
-          ) : null}
+          ) : (
+            <span className={s.current}>{company.name}</span>
+          )}
         </div>
         {me.isReady ? (
           <strong>

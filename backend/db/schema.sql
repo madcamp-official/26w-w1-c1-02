@@ -1,5 +1,5 @@
 -- MySQL 컨테이너가 처음 만들어질 때 한 번만 실행된다.
--- 이 파일을 고친 뒤에는 DB를 지우고 다시 만들어야 반영된다.
+-- 기존 DB에 빠른 참가를 추가할 때는 quick-match.sql만 한 번 실행한다.
 
 -- 한글이 깨지지 않도록 이 파일을 UTF-8로 읽게 한다.
 SET NAMES utf8mb4;
@@ -8,8 +8,13 @@ CREATE TABLE rooms (
   id INT PRIMARY KEY AUTO_INCREMENT,
   code CHAR(6) NOT NULL UNIQUE,
   round_seconds INT NOT NULL, -- 120 또는 30
-  status VARCHAR(20) NOT NULL -- LOBBY, PLAYING, FINISHED
+  status VARCHAR(20) NOT NULL, -- LOBBY, PLAYING, FINISHED
+  is_public BOOLEAN NOT NULL DEFAULT FALSE,
+  INDEX matchmaking (is_public, status, id)
 );
+
+CREATE TABLE quick_match_lock (id INT PRIMARY KEY);
+INSERT INTO quick_match_lock (id) VALUES (1);
 
 -- rooms를 참조하므로 rooms보다 뒤에 만들어야 한다.
 CREATE TABLE players (

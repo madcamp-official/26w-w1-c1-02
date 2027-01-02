@@ -22,6 +22,7 @@
   --badge: 700 14px/20px var(--font);
   --content: 1192px;
   --header: 76px;
+  --stage: min(100dvh, 900px);
   --tracking: -0.35px;
   font: var(--control);
   color: var(--white);
@@ -36,8 +37,13 @@ p {
   margin: 0;
 }
 body {
-  background: url('../assets/table.svg') center/100% 100% no-repeat;
   min-height: 100dvh;
+}
+
+/* Crop the edges of the table instead of squeezing the rails on narrow screens. */
+body,
+[data-phase-intro] {
+  background: var(--table) url('../assets/table.svg') center / max(100%, 1280px) 100% no-repeat;
 }
 #root {
   width: min(var(--content), 86%);
@@ -66,15 +72,33 @@ button:enabled:hover {
   filter: brightness(0.96);
 }
 
+/* Keep the header, table and action bar together on tall desktop displays. */
+@media (min-width: 960px) and (min-height: 901px) {
+  body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+  }
+}
 @media (max-width: 1240px) {
-  #root { width: min(1080px, 94%); }
+  #root {
+    width: min(1080px, 94%);
+  }
 }
 @media (max-width: 959px) {
-  :root { --header: 62px; }
-  #root { width: calc(100% - 32px); }
-  body { background-size: 100% 100dvh; background-position: top; }
+  :root {
+    --header: 62px;
+    --stage: 100dvh;
+  }
+  #root {
+    width: calc(100% - 32px);
+  }
 }
 @media (max-width: 540px) {
-  #root {width:calc(100% - 24px)}
-  :root {--header:54px;}
+  #root {
+    width: calc(100% - 24px);
+  }
+  :root {
+    --header: 54px;
+  }
 }
