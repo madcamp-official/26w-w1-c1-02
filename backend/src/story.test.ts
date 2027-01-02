@@ -4,7 +4,7 @@ import { COMPANIES, makeStory } from './story.ts'
 
 test('round 1 matches the example in the API document', () => {
   const [round] = makeStory(() => 0)
-  assert.equal(round.title, '첫 시험기')
+  assert.equal(round.title, '온누리제약, 신약 ‘폴라’ 개발 착수!')
   assert.equal(round.explanation, '참여 8곳 + 취소 2곳 = 10곳')
   assert.equal(
     round.events[2].true.text,
@@ -27,6 +27,11 @@ test('every possible story has complete cards and positive prices', () => {
       assert.equal(round.events.length, 4)
       for (const event of round.events) {
         assert.notEqual(event.true.text, event.false.text)
+        for (const card of [event.true, event.false]) {
+          for (const name of COMPANIES) {
+            assert.equal(card.summary.includes(name), card.text.includes(name), card.summary)
+          }
+        }
         for (const text of [...Object.values(event.true), ...Object.values(event.false)]) {
           assert.ok(text && !/[{}]/.test(text), text)
           assert.equal(text.split('**').length % 2, 1, text)
