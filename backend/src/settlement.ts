@@ -28,7 +28,7 @@ export async function settleRound(connection: PoolConnection, round: RowDataPack
     [round.id],
   )
   const [holders] = await connection.execute<RowDataPacket[]>(
-    `SELECT company_id, COUNT(*) AS count
+    `SELECT company_id, COUNT(*) AS count, SUM(quantity) AS quantity
      FROM holdings JOIN game_players ON game_players.id = game_player_id
      WHERE game_id = ? GROUP BY company_id`,
     [round.game_id],
@@ -44,6 +44,7 @@ export async function settleRound(connection: PoolConnection, round: RowDataPack
     const isMine = (row: RowDataPacket) => row.company_id === company.id
     // MySQL은 SUM 결과를 글자로 주므로 숫자로 바꾼다.
     const storyRate = Number(news.find(isMine)?.rate ?? 0)
+    const holding = holders.find(isMine)
     const nets = orders.filter(isMine).map((order) => Number(order.net))
 
     // 3. 기준가에는 사건만, 거래가에는 과열·저평가까지 반영한다.
@@ -62,7 +63,8 @@ export async function settleRound(connection: PoolConnection, round: RowDataPack
             netAmount: nets.reduce((sum, net) => sum + net, 0),
             buyers: nets.filter((net) => net > 0).length,
             sellers: nets.filter((net) => net < 0).length,
-            holders: holders.find(isMine)?.count ?? 0,
+            holders: holding?.count ?? 0,
+            holdingValue: Number(holding?.quantity ?? 0) * company.basePrice,
           })
     await connection.execute(
       `INSERT INTO round_prices

@@ -725,7 +725,7 @@ test('six rounds lead to the final ranking and a new game', { skip }, async (t) 
   assert.equal(again.companies[0].price, 54000)
 })
 
-test('two people buying together overheats the price', { skip }, async (t) => {
+test('two people buying and then holding together increases overheating', { skip }, async (t) => {
   const host = await createRoom()
   const { code, token } = host
   const guest = (await post(`/${code}/players`, { nickname: '가' })).body
@@ -751,6 +751,18 @@ test('two people buying together overheats the price', { skip }, async (t) => {
   assert.equal(company.price, 56511)
   assert.equal(company.changeRate, 4.65)
   assert.equal(company.mood, 'HOT')
+
+  for (const person of [host, guest])
+    await post(`/${code}/ready`, { phase: 'RESULT' }, person.token)
+  for (const person of [host, guest]) await post(`/${code}/rumor`, { isTrue: true }, person.token)
+  for (const person of [host, guest]) {
+    await post(`/${code}/ready`, { phase: 'CHECK' }, person.token)
+  }
+  for (const person of [host, guest]) await endTrade(code, person.token)
+  // 추가 거래 없이 같은 100주를 보유하면 기준가 대비 √5.4 × 2% × 1.8 = 8.37%.
+  const [held] = (await getState(code, token)).body.companies
+  assert.equal(held.price, 58520)
+  assert.equal(held.mood, 'HOT')
 })
 
 test('someone who joins after the game sees the room but has no assets', { skip }, async () => {

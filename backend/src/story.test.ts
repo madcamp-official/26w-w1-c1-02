@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { COMPANIES, makeStory } from './story.ts'
+import { applyRate } from './correction.ts'
+import { buildStory, COMPANIES, makeStory } from './story.ts'
 
 test('round 1 matches the example in the API document', () => {
   const [round] = makeStory(() => 0)
@@ -42,4 +43,31 @@ test('every possible story has complete cards and positive prices', () => {
       }
     }
   }
+})
+
+test('equal investment earns 5–10% on average over six rounds of ordinary events', () => {
+  const initialPrices = [54000, 32000, 76000, 21800]
+  let totalWeight = 0
+  let expectedReturn = 0
+  for (let bits = 0; bits < 4096; bits++) {
+    let draw = 0
+    let weight = 1
+    // 이전 사건에 따라 달라지는 조건부 확률로 각 경로의 가중치를 구한다.
+    const story = buildStory((chance) => {
+      const outcome = Boolean((bits >> draw++) & 1)
+      weight *= outcome ? chance : 1 - chance
+      return outcome
+    })
+    assert.equal(draw, 12)
+    totalWeight += weight
+    initialPrices.forEach((initial, i) => {
+      const final = story.reduce((price, round) => {
+        const rate = round.events.reduce((sum, event) => sum + event.rates[i], 0)
+        return applyRate(price, rate)
+      }, initial)
+      expectedReturn += (weight * (final / initial - 1)) / initialPrices.length
+    })
+  }
+  assert.ok(Math.abs(totalWeight - 1) < 1e-9)
+  assert.ok(expectedReturn >= 0.05 && expectedReturn <= 0.1, String(expectedReturn))
 })

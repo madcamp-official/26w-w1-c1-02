@@ -85,7 +85,9 @@ export function settle(match: Match, players: Participant[]) {
       .flatMap((e) => e.effects)
       .filter((e) => e.companyId === companyId)
       .reduce((n, e) => n + e.changeRate, 0)
-    const basePrice = applyRate(rounds.at(-1)?.prices[i].basePrice ?? previous, delta)
+    const openingBase = rounds.at(-1)?.prices[i].basePrice ?? previous
+    const basePrice = applyRate(openingBase, delta)
+    const held = Array.from(positions.values(), (q) => q[i]).filter((q) => q > 0)
     const net = Array.from(
       positions,
       ([id, quantities]) => (quantities[i] - (match.positions.get(id)?.[i] ?? 0)) * previous,
@@ -98,7 +100,8 @@ export function settle(match: Match, players: Participant[]) {
             netAmount: net.reduce((sum, amount) => sum + amount, 0),
             buyers: net.filter((amount) => amount > 0).length,
             sellers: net.filter((amount) => amount < 0).length,
-            holders: Array.from(positions.values()).filter((q) => q[i] > 0).length,
+            holders: held.length,
+            holdingValue: held.reduce((sum, q) => sum + q, 0) * openingBase,
           })
     const correctionRate = match.corrections[i].rate
     const price = applyRate(basePrice, correctionRate)
