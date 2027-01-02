@@ -57,7 +57,7 @@ Authorization: Bearer {token}
 | 1a | 빠른 참가 | POST | `/api/rooms/quick` | F01, F02 | X |
 | 2 | 방 참가 | POST | `/api/rooms/:code/players` | F02 | X |
 | 3 | 게임 시작 | POST | `/api/rooms/:code/start` | F03, F14 | O |
-| 4 | 상태 조회 | GET | `/api/rooms/:code/state` | F04~F13, F16, F18 | O |
+| 4 | 상태 조회 | GET | `/api/rooms/:code/state` | F04~F13, F18 | O |
 | 5 | 소문 공유 | POST | `/api/rooms/:code/rumor` | F06 | O |
 | 6 | 매수·매도 | POST | `/api/rooms/:code/trades` | F08 | O |
 | 7 | 단계 완료 | POST | `/api/rooms/:code/ready` | F04 | O |
@@ -223,7 +223,7 @@ Authorization: Bearer {token}
     {
       "playerId": 1,
       "text": "병원 **8곳**이 온누리제약의 폴라 신약 시험에 참여해 하늘배송의 운송 물량이 **늘었다.**",
-      "summary": "임상 **8곳 참여**로 하늘배송 운송 물량 증가"
+      "summary": "온누리제약 임상 **8곳 참여**, 하늘배송 물량 증가"
     }
   ],
   "result": null,
@@ -345,7 +345,7 @@ Authorization: Bearer {token}
 
 | **에러** | **언제** |
 | --- | --- |
-| 400 | 수량이나 `side`가 잘못됨 |
+| 400 | 회사 번호, 수량이나 `side`가 잘못됨 |
 | 404 | 회사를 찾을 수 없음 |
 | 409 | 현금이나 보유 수량이 부족함 |
 | 409 | 거래 단계가 아니거나 이미 거래를 종료함 |
@@ -440,11 +440,11 @@ Authorization: Bearer {token}
 | --- | --- |
 | 409 | 게임이 아직 끝나지 않음 |
 
-## **4. 연결 끊김 처리 (F13, F16)**
+## **4. 연결 끊김 처리 (F13)**
 
 | **언제** | **기준** | **처리** |
 | --- | --- | --- |
-| 게임 중 | 상태 조회가 10초 동안 안 옴 | `isConnected`를 `false`로 바꾸고 기다리지 않고 진행한다. 같은 `token`으로 다시 조회하면 이어서 참여한다 |
+| 게임 중 | 상태 조회가 10초 동안 안 옴 | `isConnected`를 `false`로 바꾸고 기다리지 않고 진행한다. 같은 `token`으로 다시 조회하면 이어서 참여한다. 프론트는 토큰을 탭 메모리에만 두므로 새로고침하면 이어서 참여할 수 없다 |
 | 대기실, 게임이 끝난 뒤 | 상태 조회가 2분 동안 안 옴 | 나가기와 똑같이 처리한다 |
 
 방을 만들거나 참가할 때 `last_seen_at`을 현재 시각으로 저장하고, 상태 조회가 올 때마다 갱신한다.
