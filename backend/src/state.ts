@@ -6,7 +6,7 @@ import { advancePhase } from './phases.ts'
 import { readCompanies } from './prices.ts'
 import { authenticate, lockRoom, markSeen, removeIdlePlayers } from './rooms.ts'
 import { readRound } from './rounds.ts'
-import { readResult, stockValue } from './settlement.ts'
+import { readAssets, readResult } from './settlement.ts'
 
 // 상태 조회: 프론트가 1초마다 불러서 화면에 보여줄 내용을 받는다.
 export async function getState(code: string, token: string | undefined) {
@@ -80,13 +80,17 @@ async function readMarket(connection: PoolConnection, round: RowDataPacket, play
     [round.game_id, playerId],
   )
   const holdings = mine ? await readHoldings(connection, mine.id) : []
+  // 순위는 모두의 총자산으로 구하지만, 응답에는 내 것만 넣는다.
+  const assets = await readAssets(connection, round.game_id, companies)
+  const myAsset = assets.find((asset) => asset.id === mine?.id)
   return {
-    me: mine
+    me: myAsset
       ? {
           playerId,
           isReady: Boolean(mine.is_ready),
           cash: mine.cash,
-          totalAsset: mine.cash + stockValue(holdings, companies),
+          totalAsset: myAsset.total,
+          rank: myAsset.rank,
           tradeCount: await countTrades(connection, round.id, mine.id),
           holdings,
         }

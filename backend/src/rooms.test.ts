@@ -202,6 +202,7 @@ test('the host starts a game and bots fill the empty seats', { skip }, async () 
     isReady: false,
     cash: 10000000,
     totalAsset: 10000000,
+    rank: 1,
     tradeCount: 0,
     holdings: [],
   })
@@ -423,6 +424,29 @@ test('buying and selling changes cash, holdings and total asset', { skip }, asyn
   assert.deepEqual((await getState(code, token)).body.me.holdings, [])
 })
 
+test('my rank during a game counts stocks and ties', { skip }, async () => {
+  const host = await createRoom()
+  const { code, token } = host
+  const guest = (await post(`/${code}/players`, { nickname: '가' })).body
+  await start(code, token)
+  for (const person of [host, guest]) await post(`/${code}/rumor`, { isTrue: true }, person.token)
+  for (const person of [host, guest]) {
+    await post(`/${code}/ready`, { phase: 'CHECK' }, person.token)
+  }
+  const rankOf = async (person: { token: string }) =>
+    (await getState(code, person.token)).body.me.rank
+
+  // 주식을 사면 현금은 줄지만 총자산은 같으므로, 네 명 모두 공동 1위다.
+  await post(`/${code}/trades`, { companyId: 1, side: 'BUY', quantity: 100 }, token)
+  assert.equal(await rankOf(host), 1)
+  assert.equal(await rankOf(guest), 1)
+
+  // 1원이라도 적으면 공동 1위 세 명 다음인 4위다.
+  await pool.query('UPDATE game_players SET cash = cash - 1 WHERE player_id = ?', [guest.playerId])
+  assert.equal(await rankOf(host), 1)
+  assert.equal(await rankOf(guest), 4)
+})
+
 test('the average price mixes the old and new prices', { skip }, async () => {
   const { playerId, trade } = await startTrading()
   await trade(1, 'BUY', 10)
@@ -570,6 +594,7 @@ test('six rounds lead to the final ranking and a new game', { skip }, async () =
   const mine = ranking.find((row) => row.playerId === host.playerId)
   const yours = ranking.find((row) => row.playerId === guest.playerId)
   assert.equal(mine?.totalAsset, body.me.totalAsset)
+  assert.equal(mine?.rank, body.me.rank)
   // 똑같이 거래한 두 사람과, 거래하지 않은 봇 둘은 각각 같은 순위다. 누가 이길지는 사건에 달렸다.
   assert.equal(mine?.rank, yours?.rank)
   assert.deepEqual(
