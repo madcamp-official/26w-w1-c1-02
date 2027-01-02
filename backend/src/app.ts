@@ -1,6 +1,7 @@
 import express, { type ErrorRequestHandler, type Request } from 'express'
 import { ApiError } from './errors.ts'
 import { startGame } from './games.ts'
+import { completePhase, shareRumor } from './phases.ts'
 import { createRoom, joinRoom, leaveRoom, parseNickname } from './rooms.ts'
 import { getState } from './state.ts'
 
@@ -37,6 +38,20 @@ app.post('/api/rooms/:code/start', async (req, res) => {
 
 app.get('/api/rooms/:code/state', async (req, res) => {
   res.json(await getState(req.params.code, readToken(req)))
+})
+
+app.post('/api/rooms/:code/rumor', async (req, res) => {
+  const isTrue = req.body?.isTrue
+  if (typeof isTrue !== 'boolean') throw new ApiError(400, '진실이나 거짓을 골라 주세요')
+  res.json(await shareRumor(req.params.code, readToken(req), isTrue))
+})
+
+app.post('/api/rooms/:code/ready', async (req, res) => {
+  const phase = req.body?.phase
+  if (!['CHECK', 'TRADE', 'RESULT'].includes(phase)) {
+    throw new ApiError(400, '완료할 단계가 잘못됐어요')
+  }
+  res.json(await completePhase(req.params.code, readToken(req), phase))
 })
 
 app.post('/api/rooms/:code/leave', async (req, res) => {

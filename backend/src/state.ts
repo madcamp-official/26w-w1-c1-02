@@ -1,7 +1,9 @@
 import type { PoolConnection, RowDataPacket } from 'mysql2/promise'
 import { transaction } from './db.ts'
+import { advancePhase, readRound } from './phases.ts'
 import { authenticate, lockRoom, removeIdlePlayers } from './rooms.ts'
 
+// 상태 조회: 프론트가 1초마다 불러서 화면에 보여줄 내용을 받는다.
 export async function getState(code: string, token: string | undefined) {
   return transaction(async (connection) => {
     const room = await lockRoom(connection, code)
@@ -12,7 +14,10 @@ export async function getState(code: string, token: string | undefined) {
       'UPDATE players SET last_seen_at = UTC_TIMESTAMP(), is_connected = TRUE WHERE id = ?',
       [playerId],
     )
-    if (isPlaying) await markDisconnected(connection, room.id)
+    if (isPlaying) {
+      await markDisconnected(connection, room.id)
+      await advancePhase(connection, room)
+    }
 
     const game = isPlaying ? await readGame(connection, room.id, playerId) : undefined
     // 게임 중에 나간 사람도 이번 판 참가자이므로 목록에 남긴다.
@@ -61,16 +66,10 @@ async function markDisconnected(connection: PoolConnection, roomId: number) {
   )
 }
 
-// shortcut: 1라운드 정보 공유 단계만 보낸다, 단계 진행과 거래 API를 만들 때 나머지를 채운다.
+// 게임 중에만 필요한 정보(라운드, 내 카드, 회사 가격)를 읽는다.
+// shortcut: 거래와 정산 전의 값만 보낸다, 거래와 정산을 만들 때 보유 주식과 결과를 채운다.
 async function readGame(connection: PoolConnection, roomId: number, playerId: number) {
-  const [[round]] = await connection.execute<RowDataPacket[]>(
-    `SELECT rounds.id, rounds.game_id, round_no, phase,
-            GREATEST(0, TIMESTAMPDIFF(SECOND, UTC_TIMESTAMP(), phase_ends_at)) AS remaining
-     FROM rounds JOIN games ON games.id = rounds.game_id
-     WHERE games.room_id = ? AND games.status = 'PLAYING'
-     ORDER BY round_no DESC LIMIT 1`,
-    [roomId],
-  )
+  const round = await readRound(connection, roomId)
   // 봇과 연결이 끊긴 사람은 완료로 세고, 나간 사람은 세지 않는다.
   const [[ready]] = await connection.execute<RowDataPacket[]>(
     `SELECT COUNT(*) AS count
@@ -86,6 +85,17 @@ async function readGame(connection: PoolConnection, roomId: number, playerId: nu
      JOIN events ON events.id = rumors.event_id
      WHERE player_id = ? AND game_players.game_id = ?`,
     [round.id, playerId, round.game_id],
+  )
+  // 소문은 공유 시간이 끝난 뒤에만 보낸다. 진실인지 거짓인지는 알려주지 않는다.
+  const [rumors] = await connection.execute<RowDataPacket[]>(
+    `SELECT player_id,
+            IF(is_true, true_text, false_text) AS text,
+            IF(is_true, true_summary, false_summary) AS summary
+     FROM rumors
+     JOIN events ON events.id = rumors.event_id
+     JOIN game_players ON game_players.id = rumors.game_player_id
+     WHERE round_id = ? ORDER BY player_id`,
+    [round.id],
   )
   const [companies] = await connection.execute<RowDataPacket[]>(
     'SELECT id, name, start_price FROM companies ORDER BY id',
@@ -127,6 +137,14 @@ async function readGame(connection: PoolConnection, roomId: number, playerId: nu
         mood: null,
         history: [{ round: 0, price: company.start_price }],
       })),
+      rumors:
+        round.phase === 'SHARE'
+          ? []
+          : rumors.map((rumor) => ({
+              playerId: rumor.player_id,
+              text: rumor.text,
+              summary: rumor.summary,
+            })),
     },
   }
 }

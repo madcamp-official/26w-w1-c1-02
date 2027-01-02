@@ -41,22 +41,19 @@ after(async () => {
   await pool.end()
 })
 
-async function post(path: string, body: object) {
+async function post(path: string, body: object, token?: string) {
   const res = await fetch(baseUrl + path, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token && { Authorization: `Bearer ${token}` }),
+    },
     body: JSON.stringify(body),
   })
   return { status: res.status, body: await res.json() }
 }
 
-async function start(code: string, token: string) {
-  const res = await fetch(`${baseUrl}/${code}/start`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token}` },
-  })
-  return { status: res.status, body: await res.json() }
-}
+const start = (code: string, token: string) => post(`/${code}/start`, {}, token)
 
 async function getState(code: string, token?: string) {
   const res = await fetch(`${baseUrl}/${code}/state`, {
@@ -277,4 +274,91 @@ test('a finished room can start a new game with new bots', { skip }, async () =>
   assert.equal(after.players.length, 4)
   assert.equal(after.players[0].isHost, true)
   assert.notEqual(after.players[1].playerId, before.players[1].playerId)
+})
+
+// 기다리지 않고 지금 단계의 시간을 끝낸다.
+async function endPhase(code: string) {
+  await pool.query(
+    `UPDATE rounds JOIN games ON games.id = game_id JOIN rooms ON rooms.id = room_id
+     SET phase_ends_at = UTC_TIMESTAMP() WHERE code = ?`,
+    [code],
+  )
+}
+
+test('the phase moves on when everyone is done', { skip }, async () => {
+  const host = await createRoom()
+  const guest = (await post(`/${host.code}/players`, { nickname: '가' })).body
+  await start(host.code, host.token)
+  const before = (await getState(host.code, guest.token)).body
+  const rumor = (isTrue: unknown, token: string) => post(`/${host.code}/rumor`, { isTrue }, token)
+  const ready = (phase: string, token: string) => post(`/${host.code}/ready`, { phase }, token)
+
+  assert.equal((await rumor('false', host.token)).status, 400)
+  assert.equal((await rumor(true, 'wrong')).status, 401)
+  assert.deepEqual(await rumor(false, host.token), {
+    status: 200,
+    body: { isTrue: false, isReady: true },
+  })
+  assert.equal((await rumor(true, host.token)).status, 409)
+  const waiting = (await getState(host.code, host.token)).body
+  assert.equal(waiting.phase, 'SHARE')
+  assert.equal(waiting.readyCount, 3)
+  assert.equal(waiting.me.isReady, true)
+  assert.equal(waiting.myClue.sharedIsTrue, false)
+  assert.deepEqual(waiting.rumors, [])
+
+  await rumor(true, guest.token)
+  const check = (await getState(host.code, host.token)).body
+  assert.equal(check.phase, 'CHECK')
+  assert.ok(check.remainingSeconds > 35 && check.remainingSeconds <= 40)
+  assert.equal(check.me.isReady, false)
+  assert.equal(check.rumors.length, 4)
+  assert.deepEqual(Object.keys(check.rumors[0]).sort(), ['playerId', 'summary', 'text'])
+  assert.equal(check.rumors[0].text, waiting.myClue.false.text)
+  assert.equal(check.rumors[1].text, before.myClue.true.text)
+
+  assert.equal((await rumor(true, guest.token)).status, 409)
+  assert.equal((await ready('SHARE', host.token)).status, 400)
+  assert.equal((await ready('TRADE', host.token)).status, 409)
+  assert.deepEqual(await ready('CHECK', host.token), { status: 200, body: { isReady: true } })
+  assert.equal((await getState(host.code, host.token)).body.phase, 'CHECK')
+  await ready('CHECK', guest.token)
+  assert.equal((await getState(host.code, host.token)).body.phase, 'TRADE')
+  assert.equal((await ready('CHECK', host.token)).status, 409)
+})
+
+test('when time is over the truth is shared and the phase moves on', { skip }, async () => {
+  const host = await createRoom()
+  await start(host.code, host.token)
+  await endPhase(host.code)
+  // 늦게 도착한 거짓 선택은 받지 않는다.
+  assert.equal((await post(`/${host.code}/rumor`, { isTrue: false }, host.token)).status, 409)
+  const { body } = await getState(host.code, host.token)
+  assert.equal(body.phase, 'CHECK')
+  assert.equal(body.myClue.sharedIsTrue, true)
+  assert.equal(body.rumors[0].text, body.myClue.true.text)
+})
+
+test('the game does not wait for people who left or lost connection', { skip }, async () => {
+  const host = await createRoom()
+  const left = (await post(`/${host.code}/players`, { nickname: '가' })).body
+  const lost = (await post(`/${host.code}/players`, { nickname: '나' })).body
+  await start(host.code, host.token)
+  await post(`/${host.code}/leave`, {}, left.token)
+  await pool.query(
+    'UPDATE players SET last_seen_at = UTC_TIMESTAMP() - INTERVAL 1 MINUTE WHERE id = ?',
+    [lost.playerId],
+  )
+  assert.equal((await getState(host.code, host.token)).body.phase, 'SHARE')
+  await post(`/${host.code}/rumor`, { isTrue: false }, host.token)
+  const { body } = await getState(host.code, host.token)
+  assert.equal(body.phase, 'CHECK')
+  assert.equal(body.players.length, 4)
+  assert.equal(body.rumors.length, 4)
+})
+
+test('rumors and ready are refused outside a game', { skip }, async () => {
+  const host = await createRoom()
+  assert.equal((await post(`/${host.code}/rumor`, { isTrue: true }, host.token)).status, 409)
+  assert.equal((await post(`/${host.code}/ready`, { phase: 'CHECK' }, host.token)).status, 409)
 })

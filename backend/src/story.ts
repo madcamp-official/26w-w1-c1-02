@@ -539,6 +539,7 @@ export function makeStory(random = Math.random) {
   })
 }
 
+// 문장의 {A}~{D} 자리에 회사 이름을 넣는다.
 function fillNames(card: Card, main: number): Card {
   const fill = (text: string) =>
     text
