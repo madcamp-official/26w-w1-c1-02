@@ -1,14 +1,23 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { roomQuery, type Session, type Playing } from '../../game/room'
 import { applyFill, type Fill, type Order } from '../../game/market'
 import { request } from '../../shared/api/request'
+import { playSound } from '../../shared/sound'
 
 export function useOrders(session: Session, state: Playing) {
   const client = useQueryClient()
   const { queryKey } = roomQuery(session)
   const path = 'rooms/' + session.code
   const busy = useRef(false)
+  // A fill can arrive through the order response or the next room poll.
+  const heardTrades = useRef(state.me.tradeCount)
+  useEffect(() => {
+    if (state.me.tradeCount > heardTrades.current) {
+      heardTrades.current = state.me.tradeCount
+      void playSound('cash')
+    }
+  }, [state.me.tradeCount])
 
   const mutation = useMutation({
     retry: false,

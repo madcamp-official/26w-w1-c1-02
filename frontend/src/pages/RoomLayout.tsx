@@ -23,6 +23,8 @@ import { WaitingRoom } from '../features/lobby/WaitingRoom'
 import { roomAction, errorMessage } from '../features/lobby/api'
 import { Phase } from './Phase'
 import { useRoomClock } from '../game/useRoomClock'
+import { spotlight } from '../game/results'
+import { playSound } from '../shared/sound'
 import styles from './RoomLayout.module.css'
 
 const Preview =
@@ -56,7 +58,7 @@ function ConnectedRoom({ session }: { session: Session }) {
   const missing = playing?.players
     .filter((p) => !p.isConnected && !p.hasLeft && !p.isBot)
     .map((p) => p.nickname)
-  const phaseKey = playing && playing.round + '-' + playing.phase
+  const phaseKey = playing ? playing.round + '-' + playing.phase : data?.status
   const previous = useRef({ phase: phaseKey, updated: dataUpdatedAt })
   const [intro, setIntro] = useState<string>()
   useEffect(() => {
@@ -66,21 +68,35 @@ function ConnectedRoom({ session }: { session: Session }) {
       phaseKey &&
       playing?.phase !== 'CHECK' &&
       phaseKey !== last.phase &&
+      phaseKey !== 'LOBBY' &&
       last.updated &&
       dataUpdatedAt - last.updated < 3000 &&
       document.visibilityState === 'visible'
-    )
+    ) {
+      if (phaseKey === 'FINISHED') {
+        playSound('crowd')
+        return
+      }
+      if (playing?.phase === 'SHARE' && matchMedia('(prefers-reduced-motion: reduce)').matches)
+        void playSound('shutter')
+      if (playing?.phase === 'TRADE') playSound('bell')
+      if (playing?.phase === 'RESULT') {
+        const star = spotlight(playing.result?.profits ?? [])
+        if (!star || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+        playSound(star.profit > 0 ? 'stack' : 'withdraw')
+      }
       setIntro(phaseKey)
-  }, [phaseKey, playing?.phase, dataUpdatedAt])
-  const introMs = playing?.phase === 'SHARE' && playing.roundSeconds === 120 ? 1500 : 850
+    }
+  }, [phaseKey, playing, dataUpdatedAt])
+  const introMs = playing?.phase === 'SHARE' ? (playing.roundSeconds === 120 ? 1800 : 1150) : 850
   useEffect(() => {
-    if (!intro) return
+    if (!intro || intro !== phaseKey) return
     const id = window.setTimeout(
       () => setIntro(undefined),
       intro.endsWith('-RESULT') ? 1800 : introMs,
     )
     return () => clearTimeout(id)
-  }, [intro, introMs])
+  }, [intro, introMs, phaseKey])
   const navigate = useNavigate()
   const path = '/rooms/' + session.code
   const location = useLocation()
@@ -164,7 +180,11 @@ function ConnectedRoom({ session }: { session: Session }) {
           aria-hidden={playing.phase !== 'SHARE'}
         >
           {playing.phase === 'SHARE' ? (
-            <RoundPaper round={playing.round} roundTitle={playing.roundTitle} />
+            <RoundPaper
+              round={playing.round}
+              roundTitle={playing.roundTitle}
+              roundSeconds={playing.roundSeconds}
+            />
           ) : (
             <div className={styles.opening}>
               <img src={openingBell} alt="" width="240" height="180" />
@@ -194,6 +214,7 @@ function ConnectedRoom({ session }: { session: Session }) {
             <Phase
               key={phaseKey}
               onThrow={() => {
+                playSound('play')
                 if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setThrowing(playing)
               }}
               session={session}

@@ -1,5 +1,6 @@
 import type { Clue } from '../../game/room'
 import { Emphasis } from '../../shared/ui/Emphasis'
+import { playSound } from '../../shared/sound'
 import s from './Choices.module.css'
 
 type Props = {
@@ -25,7 +26,10 @@ export function Choices({ clue, choice, onSelect, locked, played }: Props) {
         const number = card.title.match(/^[\d,.]+/)
         return (
           <label key={label} className={s.card} data-selected={selected}>
-            <span className={s.faces}>
+            <span
+              className={s.faces}
+              onAnimationStart={truth ? () => playSound('flip') : undefined}
+            >
               <span className={s.back} aria-hidden="true" />
               <span className={s.front}>
                 <input
@@ -33,7 +37,10 @@ export function Choices({ clue, choice, onSelect, locked, played }: Props) {
                   name="clue"
                   aria-label={label}
                   checked={selected}
-                  onChange={() => onSelect(truth)}
+                  onChange={() => {
+                    onSelect(truth)
+                    playSound('select')
+                  }}
                 />
                 <span className={s.head}>
                   {label}

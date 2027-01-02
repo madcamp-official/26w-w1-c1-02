@@ -1,5 +1,6 @@
 import type { Playing } from '../../game/room'
 import { Emphasis } from '../../shared/ui/Emphasis'
+import { playSound } from '../../shared/sound'
 import s from './Chat.module.css'
 
 export function Chat({ state }: { state: Playing }) {
@@ -29,6 +30,7 @@ export function Chat({ state }: { state: Playing }) {
           return (
             <li
               style={{ animationDelay: index * 140 + 'ms' }}
+              onAnimationStart={() => playSound('chat', 1 + index * 0.045)}
               key={rumor.playerId}
               data-mine={mine}
             >

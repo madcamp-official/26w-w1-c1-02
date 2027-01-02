@@ -1,11 +1,23 @@
 import { getRoundTitle } from '../../game/roundTitle'
 import type { Playing } from '../../game/room'
+import { playSound } from '../../shared/sound'
 import s from './RoundPaper.module.css'
 
-export function RoundPaper({ round, roundTitle }: Pick<Playing, 'round' | 'roundTitle'>) {
+type Props = Pick<Playing, 'round' | 'roundTitle' | 'roundSeconds'>
+
+export function RoundPaper({ round, roundTitle, roundSeconds }: Props) {
   const title = getRoundTitle(round, roundTitle)
+  const spinMs = roundSeconds === 120 ? 600 : 340
   return (
-    <div className={s.paper}>
+    <div
+      className={s.paper}
+      style={{ animationDuration: spinMs + 'ms' }}
+      onAnimationStart={(event) => {
+        // The first shutter snap peaks 360 ms into the recording.
+        const elapsed = Number(event.currentTarget.getAnimations()[0]?.currentTime ?? 0)
+        void playSound('shutter', 1, spinMs - elapsed - 360)
+      }}
+    >
       <span>ROUND {String(round).padStart(2, '0')}</span>
       <strong data-long={Array.from(title).length > 12}>{title}</strong>
     </div>

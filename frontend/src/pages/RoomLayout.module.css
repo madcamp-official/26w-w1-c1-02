@@ -51,6 +51,18 @@
   letter-spacing: -1px;
   animation: reveal both;
 }
+.intro:where([data-phase-intro='SHARE']) {
+  animation-name: paperReveal;
+}
+@keyframes paperReveal {
+  0%,
+  88% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
 .opening {
   display: grid;
   justify-items: center;

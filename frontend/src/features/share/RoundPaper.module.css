@@ -34,7 +34,7 @@
 @media (prefers-reduced-motion: no-preference) {
   .paper {
     animation-name: spinIn;
-    animation-duration: inherit;
+    animation-fill-mode: forwards;
     animation-timing-function: linear;
   }
 }
@@ -43,11 +43,10 @@
   0% {
     transform: rotate(-720deg) scale(0.04);
   }
-  24% {
+  60% {
     transform: rotate(-72deg) scale(0.58);
     animation-timing-function: cubic-bezier(0.25, 0.8, 0.35, 1);
   }
-  40%,
   100% {
     transform: rotate(0deg) scale(1);
   }
