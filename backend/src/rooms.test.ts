@@ -677,10 +677,10 @@ test('two people buying together overheats the price', { skip }, async () => {
   const order = { companyId: 1, side: 'BUY', quantity: 50 }
   for (const person of [host, guest]) await post(`/${code}/trades`, order, person.token)
   for (const person of [host, guest]) await endTrade(code, person.token)
-  // 100주 × 54,000원 = 540만 원이 몰려 10.8% 오른다.
+  // 100주 × 54,000원 = 540만 원, 순매수자 2명이므로 √5.4 × 2% ≈ 4.65% 오른다.
   const [company] = (await getState(code, token)).body.companies
-  assert.equal(company.price, 59832)
-  assert.equal(company.changeRate, 10.8)
+  assert.equal(company.price, 56511)
+  assert.equal(company.changeRate, 4.65)
   assert.equal(company.mood, 'HOT')
 })
 

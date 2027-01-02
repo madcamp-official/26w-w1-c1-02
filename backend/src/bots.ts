@@ -1,13 +1,7 @@
 import type { PoolConnection, RowDataPacket } from 'mysql2/promise'
 import { placeOrder, readHoldings, type Holding, type Order } from './orders.ts'
 import { readCompanies } from './prices.ts'
-import { readEvents, stockValue } from './settlement.ts'
-
-// 봇이 너무 강하면 줄이고, 너무 약하면 늘린다. 1이면 테스트 버전과 같은 금액을 쓴다.
-// 1로 두면 봇끼리 과열을 키워 자산이 수억 원까지 불어나서 절반으로 줄였다.
-const SPEND = 0.5
-// 성격을 알아내도 말을 다 믿을 수는 없도록, 이 확률로 평소와 반대로 말한다.
-const SURPRISE_CHANCE = 0.2
+import { readAssets, readEvents } from './settlement.ts'
 
 export type Effect = { companyId: number; changeRate: number }
 type Rumor = { playerId: number; isTrue: boolean; effects: Effect[] }
@@ -25,9 +19,9 @@ type Signal = {
 type Personality = {
   // stake: 내 카드의 진실이 내 주식에 이득이면 +, 손해면 -, 상관없으면 0
   // clue: 내 카드에 담긴 호재 수 - 악재 수
-  lies: (stake: number, clue: number, random: () => number) => boolean
+  lies: (stake: number, clue: number) => boolean
   score: (signal: Signal) => number // 높을수록 사고 싶은 회사
-  weights: number[] // 1등, 2등 회사에 총자산의 얼마를 넣을지(SPEND를 곱하기 전)
+  weights: number[] // 매수 후보 간 상대 배분 비율
 }
 
 // 이름만 보고 알아채지 못하도록 봇의 이름과 따로 뽑는다.
@@ -37,36 +31,31 @@ export const PERSONALITIES: Record<string, Personality> = {
     lies: (stake, clue) => (stake === 0 ? clue > 0 : stake < 0),
     score: ({ clue, votes, rate, isHeld }) =>
       clue * 20.3 + votes * 5 - rate * 0.55 + (isHeld ? 3 : 0),
-    weights: [0.65, 0.2],
+    weights: [65, 20],
   },
   // 내 주식이 손해 볼 때만 거짓말하고, 내 카드를 믿고 한 회사에 크게 투자한다.
   큰손: {
     lies: (stake) => stake < 0,
     score: ({ clue, votes, rate }) => clue * 28 + votes * 6 - rate * 0.36,
-    weights: [0.9],
+    weights: [1],
   },
-  // 대체로 진실을 말하고, 호재 소문이 몰린 회사를 따라 산다.
+  // 진실을 말하고, 호재 소문이 몰린 회사를 따라 산다.
   추종자: {
-    lies: (_stake, _clue, random) => random() < 0.2,
+    lies: () => false,
     score: ({ clue, votes, good, rate }) => good * 16 + votes * 9 + clue * 5.6 - rate * 0.14,
-    weights: [0.8],
+    weights: [1],
   },
   // 거짓말하지 않고, 과열된 회사를 피해 여러 회사에 나눠 산다.
   신중파: {
     lies: () => false,
     score: ({ clue, votes, rate, isHeld }) =>
       rate > 0 ? -Infinity : clue * 5.6 + votes * 3 - rate * 0.83 + (isHeld ? 3 : 1),
-    weights: [0.3, 0.22, 0.15],
+    weights: [30, 22, 15],
   },
 }
 
 // 봇 소문: 자기 카드와 가진 주식을 보고 진실을 말할지 정한다.
-export function tellsTruth(
-  personality: string,
-  holdings: Holding[],
-  effects: Effect[],
-  random = Math.random,
-) {
+export function tellsTruth(personality: string, holdings: Holding[], effects: Effect[]) {
   let stake = 0
   let clue = 0
   for (const { companyId, changeRate } of effects) {
@@ -74,8 +63,7 @@ export function tellsTruth(
     clue += Math.sign(changeRate)
     if (held) stake += Math.sign(changeRate) * held.quantity * held.avgPrice
   }
-  const lies = PERSONALITIES[personality].lies(stake, clue, random)
-  return random() < SURPRISE_CHANCE ? lies : !lies
+  return !PERSONALITIES[personality].lies(stake, clue)
 }
 
 // 봇 거래: 소문이 모두 공개되면 봇마다 한 번씩 주문한다.
@@ -87,12 +75,21 @@ export async function tradeBots(connection: PoolConnection, round: RowDataPacket
   )
   const rumors = await readEvents(connection, round.game_id, round.round_no)
   const companies = await readCompanies(connection, round.game_id)
+  const assets = await readAssets(connection, round.game_id, companies)
   for (const bot of bots) {
     const holdings = await readHoldings(connection, bot.id)
-    const wealth = bot.cash + stockValue(holdings, companies)
+    const { total, rank } = assets.find((asset) => asset.id === bot.id)!
     const signals = readSignals(rumors, bot.player_id, holdings, companies)
     let cash: number = bot.cash
-    for (const order of chooseOrders(bot.personality, wealth, holdings, companies, signals)) {
+    const position = { round: round.round_no, rank }
+    for (const order of chooseOrders(
+      bot.personality,
+      total,
+      holdings,
+      companies,
+      signals,
+      position,
+    )) {
       cash = (await placeOrder(connection, round, { id: bot.id, cash }, order)).cash
     }
   }
@@ -124,6 +121,15 @@ export function readSignals(
   })
 }
 
+// 초반에는 매수 후보에 전액을 배분한다. 후반에는 가장 강한 신호와 순위로 투자 규모를 정한다.
+function investmentBudget(wealth: number, score: number, round: number, rank: number) {
+  if (score <= 0) return 0
+  if (round <= 4) return wealth
+  const target = score >= 70 ? 100 : score >= 45 ? 60 : score >= 18 ? 35 : 10
+  const risk = 100 + (round - 4) * (rank === 1 ? -22 : (rank - 1) * 5)
+  return Math.min(wealth, Math.floor((wealth * target * risk) / 10000))
+}
+
 // 점수가 높은 회사를 정해진 비율만큼 갖도록 사고판다. 나머지는 모두 판다.
 export function chooseOrders(
   personality: string,
@@ -131,23 +137,27 @@ export function chooseOrders(
   holdings: Omit<Holding, 'avgPrice'>[],
   companies: Company[],
   signals: Signal[],
+  { round, rank }: { round: number; rank: number },
   random = Math.random,
 ): Order[] {
   const { score, weights } = PERSONALITIES[personality]
-  // 1. 점수를 매겨 줄을 세운다. 점수가 같으면 아무 회사나 고르도록 아주 작은 값을 더한다.
+  // 동점일 때만 무작위로 순서를 정한다. 난수는 투자 판단에 더하지 않는다.
   const ranked = companies
-    .map((company, i) => ({ company, score: score(signals[i]) + random() * 0.1 }))
-    .sort((a, b) => b.score - a.score)
-  // 2. 회사마다 가지고 싶은 수량과 지금 수량의 차이를 구한다.
-  const changes = ranked.map(({ company, score }, i) => {
-    const weight = score < 0.5 ? 0 : (weights[i] ?? 0) * SPEND // 매력이 없는 회사는 사지 않는다.
+    .map((company, i) => ({ company, score: score(signals[i]), tie: random() }))
+    .sort((a, b) => b.score - a.score || a.tie - b.tie)
+  const investment = investmentBudget(wealth, ranked[0]?.score ?? 0, round, rank)
+  // 양수인 후보끼리 투자 예산을 나눈다.
+  const targets = ranked.map(({ score }, i) => (score > 0 ? (weights[i] ?? 0) : 0))
+  const total = targets.reduce((sum, weight) => sum + weight, 0)
+  const changes = ranked.map(({ company }, i) => {
+    const budget = total ? (investment * targets[i]) / total : 0
     const held = holdings.find((holding) => holding.companyId === company.id)?.quantity ?? 0
     return {
       companyId: company.id,
-      change: Math.floor((wealth * weight) / company.price) - held,
+      change: Math.floor(budget / company.price) - held,
     }
   })
-  // 3. 현금이 모자라지 않도록 먼저 팔고 나서 산다.
+  // 현금이 모자라지 않도록 먼저 팔고 나서 산다.
   return changes
     .filter(({ change }) => change !== 0)
     .sort((a, b) => a.change - b.change)
