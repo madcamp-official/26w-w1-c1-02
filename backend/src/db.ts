@@ -1,10 +1,10 @@
 import mysql, { type PoolConnection } from 'mysql2/promise'
 
-// shortcut: 개발용 접속 정보를 그대로 적음, 배포할 때 환경 변수로 바꾼다.
+// 기본값은 개발용이다. 배포할 때는 deploy/compose.prod.yaml이 환경 변수로 넘긴다.
 export const pool = mysql.createPool({
   host: process.env.DB_HOST ?? '127.0.0.1',
   user: 'poker',
-  password: 'poker',
+  password: process.env.DB_PASSWORD ?? 'poker',
   database: 'stock_poker',
 })
 

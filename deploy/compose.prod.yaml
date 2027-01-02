@@ -1,0 +1,57 @@
+# 배포용 설정이다. 실행: docker compose -f deploy/compose.prod.yaml up -d --build --wait
+# 개발용 compose.yaml과 DB가 섞이지 않도록 프로젝트 이름을 따로 둔다.
+name: stock-poker-prod
+
+services:
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/web.Dockerfile
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      # 외부에는 직접 열지 않고, 같은 서버의 cloudflared 터널만 접속한다.
+      - "127.0.0.1:8080:80"
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ../backend
+      dockerfile: ../deploy/backend.Dockerfile
+    command: ["node", "src/server.ts"]
+    init: true
+    environment:
+      HOST: 0.0.0.0
+      PORT: "3000"
+      DB_HOST: db
+      DB_PASSWORD: ${DB_PASSWORD:?deploy/.env 파일에 DB_PASSWORD를 적어 주세요}
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1))"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+    restart: unless-stopped
+
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+      MYSQL_DATABASE: stock_poker
+      MYSQL_USER: poker
+      MYSQL_PASSWORD: ${DB_PASSWORD:?deploy/.env 파일에 DB_PASSWORD를 적어 주세요}
+    volumes:
+      - db-data:/var/lib/mysql
+      - ../backend/db/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql -h127.0.0.1 -upoker stock_poker -e 'SELECT 1'"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  db-data:

@@ -1,6 +1,8 @@
 services:
   backend:
-    build: ./backend
+    build:
+      context: ./backend
+      dockerfile: ../deploy/backend.Dockerfile
     init: true
     environment:
       HOST: 0.0.0.0

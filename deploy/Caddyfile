@@ -1,0 +1,17 @@
+# HTTPS는 Cloudflare 터널이 맡으므로 여기서는 HTTP만 받는다.
+:80 {
+	encode
+
+	handle /api/* {
+		reverse_proxy backend:3000
+	}
+
+	handle {
+		root * /srv
+		# /rooms/:code 같은 화면 주소로 바로 들어와도 앱을 연다.
+		try_files {path} /index.html
+		# 재배포 뒤 예전 화면이 남지 않도록 매번 새 파일인지 확인한다.
+		header Cache-Control no-cache
+		file_server
+	}
+}

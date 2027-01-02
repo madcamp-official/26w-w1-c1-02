@@ -290,6 +290,22 @@ Vite 개발 서버에서 [API 상태](http://localhost:5173/api/health)를 열�
 - 저장소 루트에서 `docker compose down`으로 백엔드를 종료합니다.
 - Docker 없이 실행하려면 별도 터미널에서 `cd backend && npm ci && npm run dev`를 실행합니다.
 
+### 서버에 배포하기
+
+화면(Caddy), 백엔드, MySQL을 `deploy/compose.prod.yaml`로 함께 실행합니다. 처음 한 번만 `deploy/.env`를 만들고 DB 비밀번호를 정합니다.
+
+```bash
+cp deploy/.env.example deploy/.env
+```
+
+배포와 재배포 명령은 같습니다. 실행 후 서버 안에서 `http://localhost:8080`으로 확인하고, Cloudflare 터널은 8080번 포트에 연결합니다.
+
+```bash
+docker compose -f deploy/compose.prod.yaml up -d --build --wait
+```
+
+`schema.sql`은 DB를 처음 만들 때만 실행되므로, 이후 DB 구조를 바꾸면 변경 SQL을 직접 적용해야 합니다. DB 비밀번호도 처음 만들 때 정해지므로 나중에 `deploy/.env`만 바꾸면 접속되지 않습니다.
+
 ### 개발 도구
 
 Node.js 24를 사용합니다. 저장소 루트에서 VS Code를 열고 추천 확장인 Prettier와 ESLint를 설치하면 저장 시 포맷과 자동 수정이 적용됩니다.
