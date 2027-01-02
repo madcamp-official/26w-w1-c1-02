@@ -370,9 +370,19 @@ test('rumors and ready are refused outside a game', { skip }, async () => {
 })
 
 // 봇 3명과 시작해서 거래 단계까지 간다.
+// 가격과 순위를 정확히 확인하는 테스트에서는 봇이 거래하지 못하게 현금을 없앤다.
+async function stopBots(code: string) {
+  await pool.query(
+    `UPDATE game_players JOIN players ON players.id = player_id
+     JOIN rooms ON rooms.id = room_id SET cash = 0 WHERE code = ? AND is_bot`,
+    [code],
+  )
+}
+
 async function startTrading() {
   const host = await createRoom()
   await start(host.code, host.token)
+  await stopBots(host.code)
   await post(`/${host.code}/rumor`, { isTrue: true }, host.token)
   await post(`/${host.code}/ready`, { phase: 'CHECK' }, host.token)
   const trade = (companyId: unknown, side: unknown, quantity: unknown) =>
@@ -527,6 +537,7 @@ test('six rounds lead to the final ranking and a new game', { skip }, async () =
   const { code, token } = host
   const guest = (await post(`/${code}/players`, { nickname: '가' })).body
   await start(code, token)
+  await stopBots(code)
   for (let round = 1; round <= 6; round++) {
     for (const person of [host, guest]) {
       await post(`/${code}/rumor`, { isTrue: false }, person.token)
@@ -642,4 +653,35 @@ test('someone who joins after the game sees the room but has no assets', { skip 
   assert.equal(body.me, null)
   assert.equal(body.ranking.length, 4)
   assert.equal(body.players.length, 5)
+})
+
+test('bots trade by themselves once the rumors are out', { skip }, async () => {
+  const { code, token } = await createRoom()
+  await start(code, token)
+  const readBots = async () => {
+    const [bots] = await pool.query<RowDataPacket[]>(
+      `SELECT cash, (SELECT COUNT(*) FROM trades WHERE game_player_id = game_players.id) AS trades,
+              (SELECT COALESCE(SUM(quantity * avg_price), 0) FROM holdings
+               WHERE game_player_id = game_players.id) AS invested
+       FROM game_players JOIN players ON players.id = player_id
+       JOIN rooms ON rooms.id = room_id WHERE code = ? AND is_bot`,
+      [code],
+    )
+    return bots
+  }
+  await endPhase(code) // 정보 공유 끝
+  await getState(code, token)
+  assert.ok((await readBots()).every((bot) => bot.trades === 0))
+
+  await endPhase(code) // 소문 확인 끝
+  assert.equal((await getState(code, token)).body.phase, 'TRADE')
+  const bots = await readBots()
+  assert.ok(bots.some((bot) => bot.trades > 0))
+  for (const bot of bots) {
+    assert.ok(bot.cash >= 0)
+    assert.equal(bot.cash + Number(bot.invested), 10000000)
+  }
+  // 상태를 다시 조회해도 또 거래하지 않는다.
+  await getState(code, token)
+  assert.deepEqual(await readBots(), bots)
 })

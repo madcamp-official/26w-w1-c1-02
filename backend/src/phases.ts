@@ -1,4 +1,5 @@
 import type { PoolConnection, RowDataPacket } from 'mysql2/promise'
+import { tradeBots } from './bots.ts'
 import { transaction } from './db.ts'
 import { ApiError } from './errors.ts'
 import { authenticate, lockRoom, markSeen } from './rooms.ts'
@@ -92,6 +93,8 @@ export async function advancePhase(connection: PoolConnection, room: RowDataPack
         [round.id],
       )
     }
+    // 소문이 모두 공개됐으니 봇은 거래 시간이 열리자마자 주문한다.
+    if (round.phase === 'CHECK') await tradeBots(connection, round)
     if (round.phase === 'TRADE') await settleRound(connection, round)
 
     // 4. 같은 라운드의 다음 단계로 바꾼다.
