@@ -121,6 +121,22 @@ export async function readEvents(connection: PoolConnection, gameId: number, rou
 // 게임 끝: 모두의 총자산과 순위를 저장하고 방을 끝난 상태로 바꾼다.
 export async function finishGame(connection: PoolConnection, gameId: number, roomId: number) {
   const companies = await readCompanies(connection, gameId)
+  for (const { id, total, rank } of await readAssets(connection, gameId, companies)) {
+    await connection.execute(
+      'UPDATE game_players SET final_asset = ?, final_rank = ? WHERE id = ?',
+      [total, rank, id],
+    )
+  }
+  await connection.execute(`UPDATE games SET status = 'FINISHED' WHERE id = ?`, [gameId])
+  await connection.execute(`UPDATE rooms SET status = 'FINISHED' WHERE id = ?`, [roomId])
+}
+
+// 이번 판 모두의 총자산과 순위를 지금 가격으로 계산한다.
+export async function readAssets(
+  connection: PoolConnection,
+  gameId: number,
+  companies: { id: number; price: number }[],
+) {
   const [players] = await connection.execute<RowDataPacket[]>(
     'SELECT id, cash FROM game_players WHERE game_id = ?',
     [gameId],
@@ -130,20 +146,17 @@ export async function finishGame(connection: PoolConnection, gameId: number, roo
      FROM holdings JOIN game_players ON game_players.id = game_player_id WHERE game_id = ?`,
     [gameId],
   )
+  // 1. 사람마다 현금에 가진 주식의 값을 더한다.
   const assets = players.map((player) => {
     const mine = holdings.filter((holding) => holding.game_player_id === player.id)
-    return { id: player.id, total: player.cash + stockValue(mine as Holding[], companies) }
+    const total: number = player.cash + stockValue(mine as Holding[], companies)
+    return { id: player.id as number, total }
   })
-  for (const { id, total } of assets) {
-    // 나보다 많은 사람 수에 1을 더하면 순위다. 총자산이 같으면 순위도 같다.
-    const rank = assets.filter((other) => other.total > total).length + 1
-    await connection.execute(
-      'UPDATE game_players SET final_asset = ?, final_rank = ? WHERE id = ?',
-      [total, rank, id],
-    )
-  }
-  await connection.execute(`UPDATE games SET status = 'FINISHED' WHERE id = ?`, [gameId])
-  await connection.execute(`UPDATE rooms SET status = 'FINISHED' WHERE id = ?`, [roomId])
+  // 2. 나보다 많은 사람 수에 1을 더하면 순위다. 총자산이 같으면 순위도 같다.
+  return assets.map((mine) => ({
+    ...mine,
+    rank: assets.filter((other) => other.total > mine.total).length + 1,
+  }))
 }
 
 // 가진 주식을 지금 가격으로 모두 더한다.
