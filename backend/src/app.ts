@@ -4,6 +4,7 @@ import { startGame } from './games.ts'
 import { completePhase, shareRumor } from './phases.ts'
 import { createRoom, joinRoom, leaveRoom, parseNickname } from './rooms.ts'
 import { getState } from './state.ts'
+import { trade } from './trades.ts'
 
 export const app = express()
 
@@ -44,6 +45,17 @@ app.post('/api/rooms/:code/rumor', async (req, res) => {
   const isTrue = req.body?.isTrue
   if (typeof isTrue !== 'boolean') throw new ApiError(400, '진실이나 거짓을 골라 주세요')
   res.json(await shareRumor(req.params.code, readToken(req), isTrue))
+})
+
+app.post('/api/rooms/:code/trades', async (req, res) => {
+  const { companyId, side, quantity } = req.body ?? {}
+  if (side !== 'BUY' && side !== 'SELL') throw new ApiError(400, '매수나 매도를 골라 주세요')
+  if (!Number.isSafeInteger(quantity) || quantity < 1) {
+    throw new ApiError(400, '수량은 1 이상의 정수로 입력해 주세요')
+  }
+  if (!Number.isSafeInteger(companyId)) throw new ApiError(400, '회사를 골라 주세요')
+  const order = { companyId, side, quantity }
+  res.status(201).json(await trade(req.params.code, readToken(req), order))
 })
 
 app.post('/api/rooms/:code/ready', async (req, res) => {
