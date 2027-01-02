@@ -1,8 +1,14 @@
-import { useState } from 'react'
+import { memo, useState } from 'react'
 import { won, type PricePoint } from '../../game/market'
 import s from './PriceChart.module.css'
 
-export function PriceChart({ points, name }: { points: PricePoint[]; name: string }) {
+export const PriceChart = memo(function PriceChart({
+  points,
+  name,
+}: {
+  points: PricePoint[]
+  name: string
+}) {
   const [cursor, setCursor] = useState<number | null>(null)
   const values = points.map((p) => p.price)
   const min = Math.min(...values),
@@ -75,4 +81,4 @@ export function PriceChart({ points, name }: { points: PricePoint[]; name: strin
       </div>
     </div>
   )
-}
+})

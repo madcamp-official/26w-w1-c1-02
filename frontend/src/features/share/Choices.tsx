@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import type { Clue } from '../../game/room'
 import { Emphasis } from '../../shared/ui/Emphasis'
 import { playSound } from '../../shared/sound'
@@ -10,7 +11,7 @@ type Props = {
   locked: boolean
   played: boolean
 }
-export function Choices({ clue, choice, onSelect, locked, played }: Props) {
+export const Choices = memo(function Choices({ clue, choice, onSelect, locked, played }: Props) {
   return (
     <fieldset
       className={s.choices}
@@ -70,4 +71,4 @@ export function Choices({ clue, choice, onSelect, locked, played }: Props) {
       })}
     </fieldset>
   )
-}
+})

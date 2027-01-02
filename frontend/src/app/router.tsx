@@ -1,6 +1,5 @@
 import { createBrowserRouter, Navigate } from 'react-router'
 import { SessionRoot } from './SessionRoot'
-import { RoomLayout } from '../pages/RoomLayout'
 import { Home } from '../pages/Home'
 
 export const createRouter = () =>
@@ -15,7 +14,11 @@ export const createRouter = () =>
       ),
       children: [
         { index: true, Component: Home },
-        { path: 'rooms/:code', Component: RoomLayout, children: [{ path: 'review' }] },
+        {
+          path: 'rooms/:code',
+          lazy: async () => ({ Component: (await import('../pages/RoomLayout')).RoomLayout }),
+          children: [{ path: 'review' }],
+        },
         { path: '*', element: <Navigate to="/" replace /> },
       ],
     },

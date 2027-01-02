@@ -34,7 +34,7 @@ export type Playing = Base & {
   roundTitle?: string | null
   remainingSeconds: number
   companies: Company[]
-  me: Me & Portfolio & { isReady: boolean }
+  me: Me & Portfolio & { isReady: boolean; rank?: number }
   result: Result | null
   readyCount: number
   myClue: Clue

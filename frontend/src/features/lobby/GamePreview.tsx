@@ -1,117 +1,244 @@
+import { memo } from 'react'
+import { Emphasis } from '../../shared/ui/Emphasis'
 import s from './GamePreview.module.css'
 
+const truth =
+  '병원 **8곳**이 온누리제약의 폴라 신약 시험에 참여해 하늘배송의 운송 물량이 **늘었다.**'
+const lie = '병원 **2곳**만 온누리제약의 폴라 신약 시험에 참여해 하늘배송의 운송 물량이 **줄었다.**'
 const rumors = [
-  ['여우', '온누리제약의 임상 취소가 8곳에 달해요.'],
-  ['지민 (나)', '병원 8곳이 온누리제약의 임상 시험에 참여했어요.'],
-  ['고래', '하늘배송이 한빛드론과 계약을 맺었대요.'],
-  ['불개미', '한빛드론이 시험기를 공개했어요.'],
+  [
+    '여우',
+    '온누리제약의 임상 취소가 **8곳**에 달해 한빛드론과 태산드론의 공동 정비 예산이 삭감됐다.',
+    '임상 **8곳 취소**, 공동 정비 예산 삭감',
+  ],
+  ['지민 (나)', truth, ''],
+  [
+    '고래',
+    '하늘배송이 태산드론 대신 **한빛드론**과 시험기 제어기 독점 계약을 맺었다.',
+    '**한빛드론**과 하늘배송 독점 계약',
+  ],
+  [
+    '불개미',
+    '한빛드론이 하늘배송 시험기용 제어기 **전량을 출고**했다. 태산드론은 전용 라인을 멈췄다.',
+    '한빛드론 **전량 출고**, 태산드론 라인 중단',
+  ],
 ]
 
-export function GamePreview() {
+function Chart() {
+  const values = [115, 125, 81, 44, 65, 50, 16]
+  return (
+    <svg className={s.chart} viewBox="0 0 790 210" preserveAspectRatio="none">
+      {['54,000', '51,000', '48,000', '45,000'].map((price, i) => (
+        <g key={price} transform={`translate(0 ${16 + i * 50})`}>
+          <path d="M12 0H698" stroke="#e6e8ed" />
+          <text x="716" y="5">
+            {price}
+          </text>
+        </g>
+      ))}
+      <polyline
+        points={values.map((y, i) => [12 + i * 114, y].join(',')).join(' ')}
+        fill="none"
+        stroke="#ce273e"
+        strokeWidth="3"
+      />
+      {values.map((y, i) => (
+        <g key={i}>
+          <circle
+            cx={12 + i * 114}
+            cy={y}
+            r={i === 6 ? 6 : 4}
+            stroke="#ce273e"
+            strokeWidth="2"
+            fill={i === 6 ? '#ce273e' : 'white'}
+          />
+          <text x={i * 114} y="202">
+            {i === 6 ? '현재' : 6 - i + '일 전'}
+          </text>
+        </g>
+      ))}
+    </svg>
+  )
+}
+
+function Trade() {
+  return (
+    <div className={s.trade}>
+      <div className={s.panel}>
+        <div className={s.market}>
+          <div className={s.tickers}>
+            {['한빛드론', '태산드론 🧊', '온누리제약 🔥', '하늘배송'].map((name, i) => (
+              <div key={name}>
+                {name}
+                <b>{['54,000', '32,000', '76,000', '21,800'][i]}원</b>
+              </div>
+            ))}
+          </div>
+          <div className={s.price}>
+            54,000원 <span>+2,000원 (+3.85%)</span>
+            <small className={s.swap}>
+              <span>보유 0주&emsp;·&emsp;주문 가능 10,000,000원</span>
+              <span>
+                보유 10주&emsp;·&emsp;주문 가능 9,460,000원
+                <br />
+                평균 54,000원&emsp;·&emsp;평가손익 0원
+              </span>
+            </small>
+          </div>
+          <Chart />
+          <div className={s.order}>
+            <div>
+              <div className={s.row}>
+                주문 수량
+                <span className={s.swap}>
+                  <small>최대 185주</small>
+                  <small>매수 기준&emsp;매도 기준&emsp; 최대 175주</small>
+                </span>
+              </div>
+              <div className={s.stepper}>
+                −<b>10주</b>+
+              </div>
+              <div className={s.parts}>
+                {[25, 50, 75, 100].map((n) => (
+                  <span key={n}>{n}%</span>
+                ))}
+              </div>
+            </div>
+            <div>
+              <div className={s.row}>
+                예상 주문 금액<b>540,000원</b>
+              </div>
+              <div className={s.actions}>
+                <div className={s.swap}>
+                  <span>10주 즉시 매수</span>
+                  <span>10주 더 매수</span>
+                </div>
+                <div className={s.swap}>
+                  <span>매도 불가 · 보유 0주</span>
+                  <span>10주 즉시 매도</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <aside>
+          <div>
+            내 정보
+            <p>
+              <Emphasis text={truth} />
+            </p>
+          </div>
+          소문 요약
+          {rumors.map(
+            ([name, , summary]) =>
+              summary && (
+                <div key={name}>
+                  <b>{name}</b>
+                  <p>
+                    <Emphasis text={summary} />
+                  </p>
+                </div>
+              ),
+          )}
+          <span>소문 전체 보기 →</span>
+        </aside>
+      </div>
+      <div className={s.footer}>
+        <span className={s.receipt}>
+          <b>✓&emsp;매수 완료</b>&emsp;한빛드론 10주 · 540,000원
+        </span>
+        <b className={s.swap}>
+          <span>주문 없이 거래 종료 →</span>
+          <span>체결 1건 · 거래 종료 →</span>
+        </b>
+      </div>
+    </div>
+  )
+}
+
+function Share() {
+  return (
+    <div className={s.share}>
+      <div className={s.cards}>
+        {['진실', '거짓'].map((label, i) => (
+          <div className={s.card} key={label}>
+            <div className={s.faces}>
+              <div className={s.front}>
+                <div>
+                  {label}
+                  <i>{!i && <span>✓</span>}</i>
+                </div>
+                <span>
+                  <b>{i ? 2 : 8}</b> 곳 참여
+                </span>
+                운송 물량 {i ? '감소' : '증가'}
+                <p>
+                  <Emphasis text={i ? lie : truth} />
+                </p>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className={s.footer}>
+        3 / 4명 완료
+        <b className={s.shareAction}>
+          <span>공유하기</span>
+          <span>진실 공유하기 →</span>
+        </b>
+      </div>
+    </div>
+  )
+}
+
+function Check() {
+  return (
+    <div className={s.check}>
+      <div className={s.chat}>
+        <div className={s.heading}>
+          <i>•••</i> 소문 단톡방 <small>4</small>
+        </div>
+        {rumors.map(([name, text]) => (
+          <div className={s.message} key={name}>
+            <span>{name[0]}</span>
+            {name}
+            <p>
+              <Emphasis text={text} />
+            </p>
+          </div>
+        ))}
+      </div>
+      <div className={s.footer}>
+        3 / 4명 완료<b>소문 확인 완료 →</b>
+      </div>
+    </div>
+  )
+}
+
+export const GamePreview = memo(function GamePreview() {
   return (
     <div
       className={s.frame}
       role="img"
       aria-label="게임 미리보기. 진실과 거짓 중 하나를 공유하고 소문을 읽어 주식을 거래해요."
     >
-      <div className={s.stage} aria-hidden="true">
-        <div className={s.bar}>
-          1 / 6 라운드&emsp;│&emsp;<b>◷ 00:10</b>
-          <small>
-            내 총자산&emsp;<b>10,000,000원</b>
-          </small>
-        </div>
-        <div className={s.trade}>
-          <div className={s.market}>
-            <div className={s.tickers}>
-              {['한빛드론', '태산드론', '온누리제약', '하늘배송'].map((name, i) => (
-                <div key={name}>
-                  {name}
-                  <strong>{['54,000', '32,000', '76,000', '21,800'][i]}원</strong>
-                </div>
-              ))}
-            </div>
-            <div className={s.price}>
-              76,000원 <span>+1,200원 (+1.60%)</span>
-              <small>보유 0주&emsp;·&emsp;주문 가능 10,000,000원</small>
-            </div>
-            <svg viewBox="0 0 780 233">
-              {[76000, 74000, 72000, 70000].map((price, i) => (
-                <g key={price}>
-                  <path d={'M10 ' + (20 + 55 * i) + 'h685'} stroke="#e6e8ed" />
-                  <text x="710" y={25 + 55 * i}>
-                    {price.toLocaleString('ko-KR')}
-                  </text>
-                </g>
-              ))}
-              <polyline
-                points="10,113 124,174 238,147 352,95 466,147 580,48 694,20"
-                fill="none"
-                stroke="#ce273e"
-                strokeWidth="3"
-              />
-              {[113, 174, 147, 95, 147, 48, 20].map((y, i) => (
-                <g key={i}>
-                  <circle
-                    cx={10 + i * 114}
-                    cy={y}
-                    r={i === 6 ? 6 : 4}
-                    stroke="#ce273e"
-                    strokeWidth="2"
-                    fill={i === 6 ? '#ce273e' : 'white'}
-                  />
-                  <text x={i * 114} y="224">
-                    {i === 6 ? '현재' : 6 - i + '일 전'}
-                  </text>
-                </g>
-              ))}
-            </svg>
-            <div className={s.order}>
-              <div>
-                주문 수량<strong>−&emsp;&emsp;&emsp; 10주 &emsp;&emsp;&emsp;+</strong>
-                25%&emsp;&emsp; 50%&emsp;&emsp; 75%&emsp;&emsp; 100%
-              </div>
-              <div>
-                예상 주문 금액&emsp;&emsp;&emsp; 760,000원<strong>10주 즉시 매수</strong>
-                <strong>매도 불가 · 보유 0주</strong>
-              </div>
-            </div>
-          </div>
-          <aside>
-            내 정보<p>병원 8곳이 온누리제약의 임상 시험에 참여했어요.</p>소문 요약
-            {rumors
-              .filter((_, i) => i !== 1)
-              .map(([name, text]) => (
-                <p key={name}>
-                  <b>{name}</b>
-                  {text}
-                </p>
-              ))}
-          </aside>
-        </div>
-        <div className={s.cards}>
-          {['진실', '거짓'].map((label, i) => (
-            <div key={label}>
-              <b>{label}</b>
-              <strong>
-                {i ? 2 : 8} <small>곳 참여</small>
-              </strong>
-              임상 시험 참여 병원<p>병원 {i ? 2 : 8}곳이 온누리제약의 임상 시험에 참여했어요.</p>
-            </div>
-          ))}
-        </div>
-        <div className={s.chat}>
-          주식 단톡방&emsp;4
-          {rumors.map(([name, text]) => (
-            <div key={name}>
-              <span>{name[0]}</span>
-              {name}
-              <p>{text}</p>
-            </div>
-          ))}
-        </div>
-        <div className={s.done}>주문 없이 거래 종료&emsp;→</div>
+      <div className={s.bar} aria-hidden="true">
+        1 / 6 라운드{' '}
+        <b>
+          00:
+          <span className={s.time}>
+            <span>39</span>
+            <span>18</span>
+            <span>40</span>
+          </span>
+        </b>
+        내 총자산<strong>10,000,000원</strong>
+      </div>
+      <div aria-hidden="true">
+        <Trade />
+        <Share />
+        <Check />
       </div>
     </div>
   )
-}
+})

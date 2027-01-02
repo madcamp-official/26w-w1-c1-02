@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { orderSize, quote, signed, won, type Company, type Order } from '../../game/market'
 import type { Playing, Session } from '../../game/room'
 import { PriceChart } from '../../shared/ui/PriceChart'
@@ -43,9 +43,10 @@ export function Trading({ state, session, locked, opening }: Props) {
   const [basis, setBasis] = useState<Order['side']>('BUY')
   const { mutation, send } = useOrders(session, state)
   const company = companies.find((c) => c.companyId === selected) ?? companies[0]
-  if (!company) return <p role="alert">시세를 불러오고 있어요.</p>
+  const currentQuote = useMemo(() => company && quote(company), [company])
+  if (!company || !currentQuote) return <p role="alert">시세를 불러오고 있어요.</p>
   const { companyId, price } = company
-  const { points, amount, rate } = quote(company)
+  const { points, amount, rate } = currentQuote
   const holding = me.holdings.find((h) => h.companyId === companyId)
   const held = holding?.quantity ?? 0
   const profit = holding ? Math.round((price - holding.avgPrice) * held) : 0
@@ -200,7 +201,12 @@ export function Trading({ state, session, locked, opening }: Props) {
             </div>
           </div>
         </section>
-        <News state={state} />
+        <News
+          clue={state.myClue.true.text}
+          players={state.players}
+          rumors={state.rumors}
+          playerId={me.playerId}
+        />
       </div>
       {!opening && !me.isReady && !me.tradeCount && <TradeIntro market={market} />}
       <footer className={s.footer}>

@@ -45,10 +45,14 @@ function unlock() {
   if (!context || context.state === 'closed') {
     context = new AudioContext()
     musicGain = undefined
-    for (const cue of Object.keys(volume) as Cue[]) void load(context, cue)
   }
   if (!musicGain) void startMusic(context)
   if (context.state !== 'running') void context.resume().catch(() => {})
+}
+
+export function preloadGameSounds() {
+  if (!context) return
+  for (const cue of Object.keys(volume) as Cue[]) void load(context, cue)
 }
 
 function silence() {

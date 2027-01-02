@@ -45,3 +45,27 @@ test('6라운드 정산, 차트, 복기 캐시, 같은 방 재시작', async ({ 
   await expect(page).toHaveURL(room)
   await expect(page.getByText('10,000,000원')).toBeVisible()
 })
+
+test('내 총자산은 첫 공동 1위부터 순위에 따라 금·은·동·빨강으로 바뀐다', async ({ page }) => {
+  let rank: number | undefined
+  await page.route('**/api/rooms/*/state', async (route) => {
+    const response = await route.fetch()
+    const json = await response.json()
+    if (rank && json.status === 'PLAYING') json.me.rank = rank
+    await route.fulfill({ response, json })
+  })
+  await page.goto('/')
+  await page.getByLabel('닉네임').fill('지민')
+  await page.locator('button[type=submit]').click()
+  await page.getByText('게임 시작').click()
+  const amount = page.getByText('내 총자산', { exact: false }).locator('strong')
+  await expect(amount).toHaveCSS('color', 'rgb(255, 218, 116)')
+  for (const [i, color] of [
+    'rgb(214, 223, 233)',
+    'rgb(239, 165, 106)',
+    'rgb(255, 133, 133)',
+  ].entries()) {
+    rank = i + 2
+    await expect(amount).toHaveCSS('color', color)
+  }
+})

@@ -26,7 +26,7 @@ export function Home() {
     mutationFn: enterRoom,
     onSuccess: (session) => {
       setSession(session)
-      navigate('/rooms/' + session.code)
+      return navigate('/rooms/' + session.code)
     },
     onError: (e) => setError(errorMessage(e)),
   })

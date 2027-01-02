@@ -65,3 +65,16 @@ button:disabled {
 button:enabled:hover {
   filter: brightness(0.96);
 }
+
+@media (max-width: 1240px) {
+  #root { width: min(1080px, 94%); }
+}
+@media (max-width: 959px) {
+  :root { --header: 62px; }
+  #root { width: calc(100% - 32px); }
+  body { background-size: 100% 100dvh; background-position: top; }
+}
+@media (max-width: 540px) {
+  #root {width:calc(100% - 24px)}
+  :root {--header:54px;}
+}

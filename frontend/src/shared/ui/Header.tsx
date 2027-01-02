@@ -36,11 +36,13 @@ export function StatusBar({
   round,
   seconds,
   asset,
+  rank,
   trading,
 }: {
   round: number
   seconds: number
   asset?: number
+  rank?: number
   trading: boolean
 }) {
   const clock = [Math.floor(seconds / 60), seconds % 60]
@@ -54,7 +56,10 @@ export function StatusBar({
       </span>
       {asset !== undefined && (
         <span className={styles.assets}>
-          내 총자산<strong>{asset.toLocaleString('ko-KR')}원</strong>
+          내 총자산
+          <strong data-rank={rank} title={rank ? `현재 ${rank}위` : undefined}>
+            {asset.toLocaleString('ko-KR')}원
+          </strong>
         </span>
       )}
     </div>

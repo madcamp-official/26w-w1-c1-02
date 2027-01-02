@@ -211,6 +211,7 @@ function state(room: Room, member: Member): RoomState {
     companies: stocks,
     me: {
       ...account,
+      rank: ranking.find((row) => row.playerId === playerId)?.rank ?? 1,
       isReady: ready(member, screen),
     },
   }

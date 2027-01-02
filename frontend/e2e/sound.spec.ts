@@ -22,13 +22,20 @@ test('효과음 순서를 확인하고 최종 순위에서만 환호가 들린�
       return start.apply(this, args)
     }
   })
+  const effects = new Set<string>()
+  page.on('request', (request) => {
+    const path = new URL(request.url()).pathname
+    if (path.startsWith('/sounds/')) effects.add(path)
+  })
   const heard = () => page.locator('html').getAttribute('data-sounds')
   const click = (name: string | RegExp) => page.getByRole('button', { name }).click()
   await page.goto('/')
   await page.getByLabel('닉네임').click()
   await expect(page.locator('html')).toHaveAttribute('data-music-starts', '1')
   await page.getByLabel('닉네임').fill('지민')
+  expect(effects.size).toBe(0)
   await page.locator('button[type=submit]').click()
+  await expect.poll(() => effects.has('/sounds/shutter.mp3')).toBe(true)
   await expect(page.locator('html')).toHaveAttribute('data-music-starts', '1')
   await click('게임 시작')
   await expect(page.locator('html')).toHaveAttribute('data-music-starts', '1')

@@ -57,7 +57,12 @@ export function Phase({
             onSelect={setDraft}
           />
         ) : (
-          <Chat state={state} />
+          <Chat
+            arriving
+            players={state.players}
+            rumors={state.rumors}
+            playerId={state.me.playerId}
+          />
         )}
       </div>
       <footer className={s.footer}>

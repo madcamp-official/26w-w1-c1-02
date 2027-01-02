@@ -1,4 +1,4 @@
-import { useRef, useState, type CSSProperties } from 'react'
+import { useMemo, useRef, useState, type CSSProperties } from 'react'
 import { quote, won } from '../../game/market'
 import { percent } from '../../game/results'
 import type { Finished } from '../../game/room'
@@ -39,6 +39,7 @@ export function Ranking({
   const winner = winners[0]
   const title = winners.map((p) => name(p.playerId)).join(' · ')
   const company = companies[selected]
+  const points = useMemo(() => (company ? quote(company).points : []), [company])
   if (!me || !winner) return null
   return (
     <div className={s.final}>
@@ -161,7 +162,7 @@ export function Ranking({
         </nav>
         {company && (
           <section className={tone(company.changeRate ?? 0)}>
-            <PriceChart key={selected} name={company.name} points={quote(company).points} />
+            <PriceChart key={selected} name={company.name} points={points} />
           </section>
         )}
       </dialog>

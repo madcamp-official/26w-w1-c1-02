@@ -1,9 +1,11 @@
+import { memo } from 'react'
 import type { Playing } from '../../game/room'
 import { Emphasis } from '../../shared/ui/Emphasis'
 import { playSound } from '../../shared/sound'
 import s from './Chat.module.css'
 
-export function Chat({ state }: { state: Playing }) {
+type ChatProps = Pick<Playing, 'players' | 'rumors'> & { playerId: number; arriving?: boolean }
+export const Chat = memo(function Chat({ players, rumors, playerId, arriving }: ChatProps) {
   return (
     <section className={s.chat} aria-label="소문 단톡방">
       <div className={s.heading}>
@@ -16,17 +18,12 @@ export function Chat({ state }: { state: Playing }) {
             <circle key={x} cx={x} cy="14" r="1.5" fill="white" />
           ))}
         </svg>
-        소문 단톡방 <small>{state.rumors.length}</small>
+        소문 단톡방 <small>{rumors.length}</small>
       </div>
-      <ol
-        className={state.phase === 'CHECK' ? s.arriving : undefined}
-        tabIndex={0}
-        aria-label="공유된 소문"
-      >
-        {state.rumors.map((rumor, index) => {
-          const mine = rumor.playerId === state.me.playerId
-          const name =
-            state.players.find((p) => p.playerId === rumor.playerId)?.nickname ?? '참가자'
+      <ol className={arriving ? s.arriving : undefined} tabIndex={0} aria-label="공유된 소문">
+        {rumors.map((rumor, index) => {
+          const mine = rumor.playerId === playerId
+          const name = players.find((p) => p.playerId === rumor.playerId)?.nickname ?? '참가자'
           return (
             <li
               style={{ animationDelay: index * 140 + 'ms' }}
@@ -48,4 +45,4 @@ export function Chat({ state }: { state: Playing }) {
       </ol>
     </section>
   )
-}
+})

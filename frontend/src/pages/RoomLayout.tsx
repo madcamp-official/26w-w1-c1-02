@@ -25,7 +25,7 @@ import { roomAction, errorMessage } from '../features/lobby/api'
 import { Phase } from './Phase'
 import { useRoomClock } from '../game/useRoomClock'
 import { spotlight } from '../game/results'
-import { playSound } from '../shared/sound'
+import { playSound, preloadGameSounds } from '../shared/sound'
 import styles from './RoomLayout.module.css'
 
 const Preview =
@@ -42,6 +42,7 @@ export function RoomLayout() {
 }
 
 function ConnectedRoom({ session }: { session: Session }) {
+  useEffect(preloadGameSounds, [])
   const query = roomQuery(session)
   const client = useQueryClient()
   const { data, error, dataUpdatedAt } = useQuery(query)
@@ -167,6 +168,7 @@ function ConnectedRoom({ session }: { session: Session }) {
           round={data.round}
           seconds={remaining}
           asset={data.me?.totalAsset}
+          rank={data.me?.rank}
           trading={data.phase === 'TRADE'}
         />
       )}
