@@ -82,7 +82,7 @@ function updateMusicVolume() {
   const gain = musicGain.gain
   gain.cancelScheduledValues(now)
   gain.setValueAtTime(gain.value, now)
-  gain.linearRampToValueAtTime(document.hidden ? 0 : 0.092, now + (document.hidden ? 0.05 : 0.45))
+  gain.linearRampToValueAtTime(document.hidden ? 0 : 0.105, now + (document.hidden ? 0.05 : 0.45))
 }
 
 async function startMusic(audio: AudioContext) {
