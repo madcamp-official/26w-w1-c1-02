@@ -180,7 +180,7 @@ test('the host starts a game and bots fill the empty seats', { skip }, async () 
   const { body } = await getState(host.code, host.token)
   assert.equal(body.status, 'PLAYING')
   assert.equal(body.round, 1)
-  assert.equal(body.roundTitle, '첫 시험기')
+  assert.equal(body.roundTitle, '온누리제약, 신약 ‘폴라’ 개발 착수!')
   assert.equal(body.phase, 'SHARE')
   assert.ok(body.remainingSeconds > 15 && body.remainingSeconds <= 20)
   assert.equal(body.readyCount, 2)
@@ -568,7 +568,18 @@ test('six rounds lead to the final ranking and a new game', { skip }, async () =
   const guest = (await post(`/${code}/players`, { nickname: '가' })).body
   await start(code, token)
   await stopBots(code)
+  const titles = [
+    '온누리제약, 신약 ‘폴라’ 개발 착수!',
+    '하늘배송, 폭풍 속 첫 드론 시험 비행에 나선다!',
+    '드론 안전 심사 시작… 폴라 운임 협상도 본격화',
+    '한빛드론·태산드론, 독점 양산 계약 놓고 격돌!',
+    '온누리제약, 첫 출하 앞두고 폴라 예약 접수!',
+    '폴라 출시, 정오 전 첫 배송에 달렸다!',
+  ]
   for (let round = 1; round <= 6; round++) {
+    const { body: sharing } = await getState(code, token)
+    assert.equal(sharing.phase, 'SHARE')
+    assert.equal(sharing.roundTitle, titles[round - 1])
     for (const person of [host, guest]) {
       await post(`/${code}/rumor`, { isTrue: false }, person.token)
     }
@@ -584,6 +595,7 @@ test('six rounds lead to the final ranking and a new game', { skip }, async () =
   const { body } = await getState(code, token)
   assert.equal(body.status, 'FINISHED')
   assert.equal(body.round, null)
+  assert.equal(body.roundTitle, null)
   assert.equal(body.phase, null)
   assert.equal(body.remainingSeconds, null)
   assert.equal(body.myClue, null)
@@ -616,7 +628,8 @@ test('six rounds lead to the final ranking and a new game', { skip }, async () =
     [1, 2, 3, 4, 5, 6],
   )
   for (const row of rounds) {
-    assert.ok(row.title && row.explanation)
+    assert.equal(row.title, titles[row.round - 1])
+    assert.ok(row.explanation)
     assert.deepEqual(
       row.prices.map((price: { price: number }) => price.price),
       body.companies.map((company: { history: { price: number }[] }) => {

@@ -1,11 +1,11 @@
 import { HttpResponse } from 'msw'
 import type { Company, Portfolio, Order, Fill } from '../game/market'
 
-function stock(companyId: number, name: string, mood: Company['mood'], price: number): Company {
+function stock(companyId: number, name: string, price: number): Company {
   return {
     companyId,
     name,
-    mood,
+    mood: null,
     price,
     changeAmount: null,
     changeRate: null,
@@ -13,10 +13,10 @@ function stock(companyId: number, name: string, mood: Company['mood'], price: nu
   }
 }
 export const companies = [
-  stock(1, '한빛드론', null, 54000),
-  stock(2, '태산드론', 'COLD', 32000),
-  stock(3, '온누리제약', 'HOT', 76000),
-  stock(4, '하늘배송', null, 21800),
+  stock(1, '한빛드론', 54000),
+  stock(2, '태산드론', 32000),
+  stock(3, '온누리제약', 76000),
+  stock(4, '하늘배송', 21800),
 ]
 export function initialPortfolio(): Portfolio {
   return { cash: 10000000, tradeCount: 0, holdings: [] }

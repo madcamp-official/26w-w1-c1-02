@@ -1,6 +1,7 @@
 import type { PoolConnection, RowDataPacket } from 'mysql2/promise'
 import type { Holding } from './orders.ts'
-import { applyRate, nextCorrection, readCompanies } from './prices.ts'
+import { applyRate, nextCorrection } from './correction.ts'
+import { readCompanies } from './prices.ts'
 
 export const LAST_ROUND = 6
 

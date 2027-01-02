@@ -57,7 +57,7 @@ export function cards(round: number, seat: number) {
     title,
     subtitle,
     text: companies[seat].name + ' 소식 · ' + subtitle + ' **' + title + '**',
-    summary: subtitle + ' **' + title + '**',
+    summary: companies[seat].name + ' ' + subtitle + ' **' + title + '**',
   })
   return { true: card(titlePair[0]), false: card(titlePair[1]) }
 }

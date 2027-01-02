@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { nextCorrection, type Correction, type Market } from './prices.ts'
+import { nextCorrection, type Correction, type Market } from './correction.ts'
 
 const none = { rate: 0, streak: 0 }
 const quiet = { newsRate: 0, netAmount: 0, buyers: 0, sellers: 0, holders: 3 }

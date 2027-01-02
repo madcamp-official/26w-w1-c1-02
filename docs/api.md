@@ -172,7 +172,7 @@ Authorization: Bearer {token}
   "isPublic": false,
   "roundSeconds": 120,
   "round": 1,
-  "roundTitle": "첫 시험기",
+  "roundTitle": "온누리제약, 신약 ‘폴라’ 개발 착수!",
   "phase": "TRADE",
   "remainingSeconds": 32,
   "readyCount": 2,
@@ -407,7 +407,7 @@ Authorization: Bearer {token}
   "rounds": [
     {
       "round": 1,
-      "title": "첫 시험기",
+      "title": "온누리제약, 신약 ‘폴라’ 개발 착수!",
       "explanation": "참여 8곳 + 취소 2곳 = 10곳",
       "events": [
         {

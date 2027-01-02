@@ -106,7 +106,7 @@ test('정보 공유 안내 뒤 공통 뒷면에서 진실과 거짓 앞면으로
   await create(page)
   await page.getByRole('button', { name: '게임 시작' }).click()
   const paper = page.locator('[data-phase-intro="SHARE"]')
-  await expect(paper).toContainText('폴라 개발 착수')
+  await expect(paper).toContainText('온누리제약, 신약 ‘폴라’ 개발 착수!')
   await expect(paper).toContainText('ROUND 01')
   const sheet = paper.locator('div')
   const transforms = await sheet.evaluate((el) => {
@@ -165,7 +165,7 @@ for (const roundTitle of [undefined, '새로운 공급 계약']) {
     const paper = page.locator('[data-phase-intro="SHARE"]')
     await expect(paper).toContainText('ROUND 03')
     const headline = paper.locator('strong')
-    await expect(headline).toHaveText(roundTitle ?? '안전 심사와 운임 협상')
+    await expect(headline).toHaveText(roundTitle ?? '드론 안전 심사 시작… 폴라 운임 협상도 본격화')
     expect(
       await headline.evaluate(
         (el) => el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth,

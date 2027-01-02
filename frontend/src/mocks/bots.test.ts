@@ -65,7 +65,10 @@ test('고래는 악재 종목을 먼저 팔고 유망 종목 하나에 최대 95
 
 test('불개미도 마지막에는 과열을 경계하고 선두보다 하위권에서 더 투자한다', () => {
   const decide = (round: number, rank: number, clue = '') =>
-    planOrders({ ...view, bot: '불개미', round, rank, clue, stocks: [companies[2]] }, neutral)
+    planOrders(
+      { ...view, bot: '불개미', round, rank, clue, stocks: [{ ...companies[2], mood: 'HOT' }] },
+      neutral,
+    )
   expect(decide(4, 1)).toHaveLength(1)
   expect(decide(6, 1)).toEqual([])
   const clue = cards(6, 2).true.text
@@ -109,7 +112,9 @@ test('거북이는 종목당 30%로 분산하고 상어는 하락한 저평가 �
   const costs = orders.map((o) => o.quantity * companies[o.companyId - 1].price)
   expect(Math.max(...costs)).toBeLessThanOrEqual(3000000)
   expect(costs.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(6500000)
-  const shark = planOrders({ ...view, bot: '상어', clue: '' }, neutral)
+  const stocks = structuredClone(companies)
+  stocks[1].mood = 'COLD'
+  const shark = planOrders({ ...view, bot: '상어', clue: '', stocks }, neutral)
   expect(shark[0]).toEqual({ companyId: 2, quantity: 187, side: 'BUY' })
 })
 
