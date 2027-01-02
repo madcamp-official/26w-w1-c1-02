@@ -2,6 +2,7 @@ import express, { type ErrorRequestHandler, type Request } from 'express'
 import { ApiError } from './errors.ts'
 import { startGame } from './games.ts'
 import { completePhase, shareRumor } from './phases.ts'
+import { getReview } from './review.ts'
 import { createRoom, joinRoom, leaveRoom, parseNickname } from './rooms.ts'
 import { getState } from './state.ts'
 import { trade } from './trades.ts'
@@ -64,6 +65,10 @@ app.post('/api/rooms/:code/ready', async (req, res) => {
     throw new ApiError(400, '완료할 단계가 잘못됐어요')
   }
   res.json(await completePhase(req.params.code, readToken(req), phase))
+})
+
+app.get('/api/rooms/:code/review', async (req, res) => {
+  res.json(await getReview(req.params.code, readToken(req)))
 })
 
 app.post('/api/rooms/:code/leave', async (req, res) => {

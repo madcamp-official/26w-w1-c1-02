@@ -59,8 +59,10 @@ async function post(path: string, body: object, token?: string) {
 
 const start = (code: string, token: string) => post(`/${code}/start`, {}, token)
 
-async function getState(code: string, token?: string) {
-  const res = await fetch(`${baseUrl}/${code}/state`, {
+const getState = (code: string, token?: string) => get(`/${code}/state`, token)
+
+async function get(path: string, token?: string) {
+  const res = await fetch(baseUrl + path, {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
   })
   return { status: res.status, body: await res.json() }
@@ -562,10 +564,40 @@ test('six rounds lead to the final ranking and a new game', { skip }, async () =
   )
   assert.ok(ranking[0].totalAsset > ranking[2].totalAsset)
 
+  // 돌아보기: 상태 조회에서 본 가격 기록과 같아야 하고, 마지막에는 보정이 없다.
+  assert.equal((await get(`/${code}/review`)).status, 401)
+  const review = await get(`/${code}/review`, token)
+  assert.equal(review.status, 200)
+  const { rounds } = review.body
+  assert.deepEqual(
+    rounds.map((row: { round: number }) => row.round),
+    [1, 2, 3, 4, 5, 6],
+  )
+  for (const row of rounds) {
+    assert.ok(row.title && row.explanation)
+    assert.deepEqual(
+      row.prices.map((price: { price: number }) => price.price),
+      body.companies.map((company: { history: { price: number }[] }) => {
+        return company.history[row.round].price
+      }),
+    )
+    assert.equal(row.events.length, 4)
+    const event = row.events.find((event: { playerId: number }) => event.playerId === host.playerId)
+    assert.equal(event.isTrue, false)
+    assert.ok(event.trueText && event.falseText && event.trueText !== event.falseText)
+    assert.ok(event.effects.length > 0)
+  }
+  for (const price of rounds[5].prices) {
+    assert.equal(price.correctionRate, 0)
+    assert.equal(price.price, price.basePrice)
+  }
+
   assert.equal((await post(`/${code}/rumor`, { isTrue: true }, token)).status, 409)
   assert.equal((await start(code, token)).status, 200)
   const again = (await getState(code, token)).body
   assert.equal(again.round, 1)
+  // 새 판이 시작되면 돌아보기는 다시 막힌다.
+  assert.equal((await get(`/${code}/review`, token)).status, 409)
   assert.equal(again.me.cash, 10000000)
   assert.equal(again.companies[0].price, 54000)
 })
