@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import type { AddressInfo } from 'node:net'
 import test, { after } from 'node:test'
+import type { RowDataPacket } from 'mysql2/promise'
 import { app } from './app.ts'
 import { pool } from './db.ts'
 
@@ -18,12 +19,24 @@ const codes: string[] = []
 after(async () => {
   server.close()
   // 테스트가 만든 방만 지운다.
+  const inGames = 'game_id IN (SELECT id FROM games WHERE room_id = ?)'
   for (const code of codes) {
-    await pool.query(
-      'DELETE players FROM players JOIN rooms ON rooms.id = players.room_id WHERE code = ?',
-      [code],
-    )
-    await pool.query('DELETE FROM rooms WHERE code = ?', [code])
+    const [[room]] = await pool.query<RowDataPacket[]>('SELECT id FROM rooms WHERE code = ?', [
+      code,
+    ])
+    for (const sql of [
+      `DELETE FROM rumors WHERE round_id IN (SELECT id FROM rounds WHERE ${inGames})`,
+      `DELETE FROM event_effects WHERE event_id IN (SELECT id FROM events WHERE ${inGames})`,
+      `DELETE FROM events WHERE ${inGames}`,
+      `DELETE FROM rounds WHERE ${inGames}`,
+      `DELETE FROM round_infos WHERE ${inGames}`,
+      `DELETE FROM game_players WHERE ${inGames}`,
+      'DELETE FROM games WHERE room_id = ?',
+      'DELETE FROM players WHERE room_id = ?',
+      'DELETE FROM rooms WHERE id = ?',
+    ]) {
+      await pool.query(sql, [room.id])
+    }
   }
   await pool.end()
 })
@@ -33,6 +46,14 @@ async function post(path: string, body: object) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
+  })
+  return { status: res.status, body: await res.json() }
+}
+
+async function start(code: string, token: string) {
+  const res = await fetch(`${baseUrl}/${code}/start`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
   })
   return { status: res.status, body: await res.json() }
 }
@@ -141,4 +162,119 @@ test('leaving frees the seat, passes the host on and ends the token', { skip }, 
   assert.equal((await getState(host.code, host.token)).status, 403)
   assert.equal((await leave(host.token)).status, 403)
   assert.equal((await leave('wrong')).status, 401)
+})
+
+test('the host starts a game and bots fill the empty seats', { skip }, async () => {
+  const host = await createRoom()
+  const guest = (await post(`/${host.code}/players`, { nickname: '여우' })).body
+  assert.equal((await start(host.code, guest.token)).status, 403)
+  assert.deepEqual(await start(host.code, host.token), { status: 200, body: { status: 'PLAYING' } })
+  assert.equal((await start(host.code, host.token)).status, 409)
+  assert.equal((await post(`/${host.code}/players`, { nickname: '늦음' })).status, 409)
+
+  const { body } = await getState(host.code, host.token)
+  assert.equal(body.status, 'PLAYING')
+  assert.equal(body.round, 1)
+  assert.equal(body.phase, 'SHARE')
+  assert.ok(body.remainingSeconds > 15 && body.remainingSeconds <= 20)
+  assert.equal(body.readyCount, 2)
+  // 사람이 이미 "여우"를 쓰면 봇은 다른 이름을 쓴다.
+  assert.deepEqual(
+    body.players.map((player: { nickname: string; isBot: boolean }) => [
+      player.nickname,
+      player.isBot,
+    ]),
+    [
+      ['지민', false],
+      ['여우', false],
+      ['고래', true],
+      ['불개미', true],
+    ],
+  )
+  assert.deepEqual(body.me, {
+    playerId: host.playerId,
+    isReady: false,
+    cash: 10000000,
+    totalAsset: 10000000,
+    tradeCount: 0,
+    holdings: [],
+  })
+  assert.deepEqual(body.companies[2], {
+    companyId: 3,
+    name: '온누리제약',
+    price: 76000,
+    changeAmount: null,
+    changeRate: null,
+    mood: null,
+    history: [{ round: 0, price: 76000 }],
+  })
+  assert.equal(body.companies.length, 4)
+  assert.deepEqual(body.rumors, [])
+  assert.equal(body.result, null)
+  assert.equal(body.ranking, null)
+})
+
+test('each player gets a different clue and cannot see the others', { skip }, async () => {
+  const host = await createRoom()
+  const people = [host]
+  for (const nickname of ['가', '나', '다']) {
+    people.push((await post(`/${host.code}/players`, { nickname })).body)
+  }
+  await start(host.code, host.token)
+  const clues = []
+  for (const person of people) {
+    const { body } = await getState(host.code, person.token)
+    assert.equal(body.me.playerId, person.playerId)
+    assert.equal(body.myClue.sharedIsTrue, null)
+    assert.deepEqual(Object.keys(body.myClue.true), ['title', 'subtitle', 'text'])
+    clues.push(body.myClue.true.text)
+  }
+  assert.equal(new Set(clues).size, 4)
+  const { body } = await getState(host.code, host.token)
+  for (const clue of clues.slice(1)) assert.ok(!JSON.stringify(body).includes(clue))
+})
+
+test('pressing start twice at once makes only one game', { skip }, async () => {
+  const host = await createRoom()
+  const results = await Promise.all([start(host.code, host.token), start(host.code, host.token)])
+  assert.deepEqual(results.map((result) => result.status).sort(), [200, 409])
+  const [games] = await pool.query<RowDataPacket[]>(
+    'SELECT games.id FROM games JOIN rooms ON rooms.id = room_id WHERE code = ?',
+    [host.code],
+  )
+  assert.equal(games.length, 1)
+})
+
+test('during a game an idle player is disconnected but keeps the seat', { skip }, async () => {
+  const host = await createRoom()
+  const guest = (await post(`/${host.code}/players`, { nickname: '여우' })).body
+  await start(host.code, host.token)
+  await pool.query(
+    'UPDATE players SET last_seen_at = UTC_TIMESTAMP() - INTERVAL 3 MINUTE WHERE id = ?',
+    [guest.playerId],
+  )
+  const { body } = await getState(host.code, host.token)
+  assert.equal(body.players[1].isConnected, false)
+  assert.equal(body.players[1].hasLeft, false)
+  assert.equal(body.readyCount, 3)
+  const back = await getState(host.code, guest.token)
+  assert.equal(back.status, 200)
+  assert.equal(back.body.players[1].isConnected, true)
+})
+
+test('a finished room can start a new game with new bots', { skip }, async () => {
+  const host = await createRoom()
+  await start(host.code, host.token)
+  const before = (await getState(host.code, host.token)).body
+  // 게임을 끝내는 API가 아직 없어서 DB에서 직접 끝난 상태로 바꾼다.
+  await pool.query(
+    `UPDATE rooms JOIN games ON room_id = rooms.id
+     SET rooms.status = 'FINISHED', games.status = 'FINISHED' WHERE code = ?`,
+    [host.code],
+  )
+  assert.equal((await start(host.code, host.token)).status, 200)
+  const after = (await getState(host.code, host.token)).body
+  assert.equal(after.players.length, 4)
+  assert.equal(after.players[0].isHost, true)
+  assert.notEqual(after.players[1].playerId, before.players[1].playerId)
 })

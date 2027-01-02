@@ -53,48 +53,6 @@ export async function joinRoom(code: string, nickname: string) {
   })
 }
 
-// shortcut: 대기실(LOBBY) 모양만 보낸다, 게임 시작 API를 만들 때 게임 정보를 채운다.
-export async function getState(code: string, token: string | undefined) {
-  return transaction(async (connection) => {
-    const room = await lockRoom(connection, code)
-    await removeIdlePlayers(connection, room.id)
-    const playerId = await authenticate(connection, room.id, token)
-    await connection.execute(
-      'UPDATE players SET last_seen_at = UTC_TIMESTAMP(), is_connected = TRUE WHERE id = ?',
-      [playerId],
-    )
-
-    const [players] = await connection.execute<RowDataPacket[]>(
-      `SELECT id, nickname, is_host, is_bot, is_connected, has_left
-       FROM players WHERE room_id = ? AND NOT has_left ORDER BY id`,
-      [room.id],
-    )
-    return {
-      status: room.status,
-      roundSeconds: room.round_seconds,
-      round: null,
-      phase: null,
-      remainingSeconds: null,
-      readyCount: 0,
-      // MySQL은 참·거짓을 1·0으로 주므로 true·false로 바꾼다.
-      players: players.map((player) => ({
-        playerId: player.id,
-        nickname: player.nickname,
-        isHost: Boolean(player.is_host),
-        isBot: Boolean(player.is_bot),
-        isConnected: Boolean(player.is_connected),
-        hasLeft: Boolean(player.has_left),
-      })),
-      me: null,
-      myClue: null,
-      companies: [],
-      rumors: [],
-      result: null,
-      ranking: null,
-    }
-  })
-}
-
 export async function leaveRoom(code: string, token: string | undefined) {
   return transaction(async (connection) => {
     const room = await lockRoom(connection, code)
@@ -107,7 +65,7 @@ export async function leaveRoom(code: string, token: string | undefined) {
 
 // FOR UPDATE는 이 작업이 끝날 때까지 같은 방의 다른 요청을 기다리게 한다.
 // 그래서 마지막 한 자리에 두 명이 동시에 들어올 수 없다.
-async function lockRoom(connection: PoolConnection, code: string) {
+export async function lockRoom(connection: PoolConnection, code: string) {
   const [rooms] = await connection.execute<RowDataPacket[]>(
     'SELECT id, status, round_seconds FROM rooms WHERE code = ? FOR UPDATE',
     [code],
@@ -117,7 +75,7 @@ async function lockRoom(connection: PoolConnection, code: string) {
 }
 
 // 토큰의 주인이 이 방에 있는지 확인하고, 그 사람의 id를 돌려준다.
-async function authenticate(
+export async function authenticate(
   connection: PoolConnection,
   roomId: number,
   token: string | undefined,
@@ -149,7 +107,7 @@ async function addPlayer(
 }
 
 // 방에 남은 사람 중 가장 먼저 들어온 사람이 방장이다.
-async function assignHost(connection: PoolConnection, roomId: number) {
+export async function assignHost(connection: PoolConnection, roomId: number) {
   const [rows] = await connection.execute<RowDataPacket[]>(
     'SELECT MIN(id) AS id FROM players WHERE room_id = ? AND NOT has_left AND NOT is_bot',
     [roomId],
@@ -162,7 +120,7 @@ async function assignHost(connection: PoolConnection, roomId: number) {
 }
 
 // 대기실에서 2분 동안 상태 조회가 없으면 나간 것으로 처리한다.
-async function removeIdlePlayers(connection: PoolConnection, roomId: number) {
+export async function removeIdlePlayers(connection: PoolConnection, roomId: number) {
   const [result] = await connection.execute<ResultSetHeader>(
     `UPDATE players SET has_left = TRUE
      WHERE room_id = ? AND NOT has_left AND last_seen_at < UTC_TIMESTAMP() - INTERVAL 2 MINUTE`,
