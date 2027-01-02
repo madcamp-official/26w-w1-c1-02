@@ -5,6 +5,7 @@ import type { Plugin } from 'vite'
 import type { RoomState, Screen, Player } from '../game/room'
 
 import { cards } from './scenarios'
+import { botNames, sharesTruth } from './bots'
 import { assets, newMatch, settle, type Match } from './settlement'
 type Member = Player & {
   account: Portfolio
@@ -68,11 +69,7 @@ function beginRound(room: Room) {
     p.finishedTrading = false
     p.resultReady = false
     p.account.tradeCount = 0
-    p.shared = p.isBot
-      ? (room.match.round + i) % 3 !== 2
-      : p.hasLeft || !p.isConnected
-        ? true
-        : null
+    p.shared = p.isBot ? sharesTruth(botNames[i - 1]) : p.hasLeft || !p.isConnected ? true : null
   })
 }
 function select(room: Room, screen: Screen) {
@@ -93,9 +90,8 @@ function select(room: Room, screen: Screen) {
       room.screen = screen
       return
     }
-    while (room.players.length < 4)
-      add(room, ['여우', '고래', '불개미'][room.players.length - 1], true)
-    beginRound(room)
+    while (room.players.length < 4) add(room, botNames[room.players.length - 1], true)
+    if (screen !== 'SHARE') beginRound(room)
   }
   room.since = Date.now()
   if (screen === 'SHARE') beginRound(room)

@@ -2,6 +2,7 @@ import { getRoundTitle } from '../game/roundTitle'
 import type { Company, Portfolio } from '../game/market'
 import type { Rank, ReviewRound, Result } from '../game/results'
 import { cards, explanations, effects } from './scenarios'
+import { botNames, planOrders } from './bots'
 import { execute, companies } from './market'
 
 export function newMatch() {
@@ -35,13 +36,28 @@ export function settle(match: Match, players: Participant[]) {
   const { round, stocks, rounds } = match
   if (rounds.length >= round) return
   const before = players.map((p) => assets(p, stocks))
+  const rumors = players.map((p, i) => ({
+    playerId: p.playerId,
+    text: cards(round, i)[p.shared === false ? 'false' : 'true'].text,
+  }))
+  const history = rounds.flatMap((r) =>
+    r.events.map(({ playerId, isTrue }) => ({ playerId, isTrue })),
+  )
+  players.forEach((p, i) => {
+    if (!p.isBot) return
+    const orders = planOrders({
+      bot: botNames[i - 1],
+      account: p.account,
+      stocks,
+      round,
+      rank: match.ranking.find((r) => r.playerId === p.playerId)?.rank ?? 1,
+      clue: cards(round, i).true.text,
+      rumors: rumors.filter((r) => r.playerId !== p.playerId),
+      history,
+    })
+    for (const order of orders) execute(p.account, order, stocks)
+  })
   const events = players.map((p, i) => {
-    if (p.isBot)
-      execute(
-        p.account,
-        { companyId: stocks[(round + i - 1) % 4].companyId, quantity: 3 + i, side: 'BUY' },
-        stocks,
-      )
     const pair = cards(round, i)
     return {
       playerId: p.playerId,
@@ -85,5 +101,5 @@ export function settle(match: Match, players: Participant[]) {
       effects,
     })),
   }
-  if (round === 6) match.ranking = rank(players, stocks)
+  match.ranking = rank(players, stocks)
 }
