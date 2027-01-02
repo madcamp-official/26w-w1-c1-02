@@ -155,6 +155,7 @@ Authorization: Bearer {token}
   "status": "PLAYING",
   "roundSeconds": 120,
   "round": 1,
+  "roundTitle": "첫 시험기",
   "phase": "TRADE",
   "remainingSeconds": 32,
   "readyCount": 2,
@@ -217,6 +218,7 @@ Authorization: Bearer {token}
 
 | **이름** | **설명** |
 | --- | --- |
+| roundTitle | 이번 라운드의 제목. 돌아보기의 `title`과 같다 |
 | remainingSeconds | 이 단계의 남은 시간(초) |
 | readyCount | 완료한 사람 수. 봇과 연결이 끊긴 사람은 완료로 세고, 나간 사람은 빼고 센다. 화면에는 "1 / 3명 완료"처럼 보여주며, 전체 인원은 `players`에서 `hasLeft`가 `false`인 사람 수다 |
 | players | 이번 판 참가자와 지금 방에 있는 사람 |
@@ -229,7 +231,7 @@ Authorization: Bearer {token}
 | rumors.summary | 거래 화면의 소문 요약 |
 - 문장의 `**` 안쪽은 굵게 표시한다.
 - 평가손익은 프론트가 `(price − avgPrice) × quantity`로 계산한다.
-- 게임 시작 전 6일의 가격은 바뀌지 않으므로 프론트 코드에 적는다. 1라운드에 직전 가격이 없으면 `changeAmount`와 `changeRate`는 `null`이고, 이때는 시작 전 가격으로 계산해 보여준다.
+- 게임 시작 전 6일의 가격은 모든 판이 같으므로 프론트 코드(`frontend/src/game/market.ts`)에 적는다. 1라운드에 직전 가격이 없으면 `changeAmount`와 `changeRate`는 `null`이고, 이때는 시작 전 가격으로 계산해 보여준다.
 - 대기실에는 `hasLeft`와 `isBot`이 모두 `false`인 사람만 보여준다.
 
 **보내는 때**
@@ -243,7 +245,7 @@ Authorization: Bearer {token}
 | `result` | `RESULT` 단계에서만 | `null` |
 | `ranking` | `FINISHED`에서만 | `null` |
 
-`LOBBY`와 `FINISHED`에서는 `round`, `phase`, `remainingSeconds`도 `null`이다.
+`LOBBY`와 `FINISHED`에서는 `round`, `roundTitle`, `phase`, `remainingSeconds`도 `null`이다.
 
 **`result` 모양**
 
