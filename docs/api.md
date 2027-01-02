@@ -59,6 +59,7 @@ Authorization: Bearer {token}
 | 3 | 게임 시작 | POST | `/api/rooms/:code/start` | F03, F14 | O |
 | 4 | 상태 조회 | GET | `/api/rooms/:code/state` | F04~F13, F16, F18 | O |
 | 5 | 소문 공유 | POST | `/api/rooms/:code/rumor` | F06 | O |
+| 5a | 단어 채팅 | POST | `/api/rooms/:code/chat` | F07 | O |
 | 6 | 매수·매도 | POST | `/api/rooms/:code/trades` | F08 | O |
 | 7 | 단계 완료 | POST | `/api/rooms/:code/ready` | F04 | O |
 | 8 | 나가기 | POST | `/api/rooms/:code/leave` | F19 | O |
@@ -316,6 +317,20 @@ Authorization: Bearer {token}
 | 409 | 이미 공유했거나 정보 공유 단계가 아님 |
 
 공유하면 이 단계는 **자동으로 완료**된다. 시간 안에 공유하지 않으면 서버가 진실을 자동으로 공유한다.
+
+### **5a) 단어 채팅**
+
+**`POST /api/rooms/:code/chat`**
+
+```json
+{ "round": 1, "words": ["여우", "한빛드론", "떡상"] }
+```
+
+현재 라운드의 소문 확인 단계에서 완료를 누르기 전까지 보낼 수 있다. 기업명 4개, 참가자 닉네임 4개, 떡상·떡락·ㅋㅋㅋ·나이스·좋아·싫어 중 1~6개를 순서대로 고른다. 같은 단어를 반복할 수 있다.
+
+성공 시 201과 `{"sent":true}`를 반환한다. 허용되지 않은 조합은 400, 라운드나 단계 불일치 또는 완료 후 요청은 409, 같은 사람이 1초 안에 다시 전송하면 429를 반환한다.
+
+`CHECK` 동안 방 상태 응답의 `messages`에 `{"id":1,"playerId":3,"text":"여우 한빛드론 떡상"}` 형태로 전송 순서대로 표시된다. 거래 진입 시 메시지를 삭제한다.
 
 ### **6) 매수·매도**
 

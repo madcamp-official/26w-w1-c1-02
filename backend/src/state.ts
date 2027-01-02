@@ -1,4 +1,5 @@
 import type { PoolConnection, RowDataPacket } from 'mysql2/promise'
+import { readChat } from './chat.ts'
 import { transaction } from './db.ts'
 import { START_CASH } from './games.ts'
 import { countTrades, readHoldings } from './orders.ts'
@@ -138,6 +139,7 @@ async function readPlaying(connection: PoolConnection, round: RowDataPacket, pla
   return {
     round: round.round_no,
     roundTitle: info.title,
+    ...(round.phase === 'CHECK' && { messages: await readChat(connection, round.id) }),
     phase: round.phase,
     remainingSeconds: round.remaining,
     readyCount: ready.count,

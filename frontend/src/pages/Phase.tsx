@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { roomQuery, screens, type Playing, type Session } from '../game/room'
 import { Choices } from '../features/share/Choices'
-import { Chat } from '../features/rumors/Chat'
+import { RumorRoom } from '../features/rumors/RumorRoom'
 import { request } from '../shared/api/request'
 import { errorMessage } from '../features/lobby/api'
 import s from './Phase.module.css'
@@ -57,12 +57,7 @@ export function Phase({
             onSelect={setDraft}
           />
         ) : (
-          <Chat
-            arriving
-            players={state.players}
-            rumors={state.rumors}
-            playerId={state.me.playerId}
-          />
+          <RumorRoom state={state} session={session} locked={disabled} />
         )}
       </div>
       <footer className={s.footer}>

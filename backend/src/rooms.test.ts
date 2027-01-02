@@ -797,3 +797,32 @@ test(
     assert.equal((await getState(privateHost.code, privateHost.token)).body.players.length, 1)
   },
 )
+
+test('only current participants can combine allowed words during CHECK', { skip }, async () => {
+  const { code, token, playerId } = await createRoom()
+  const guest = (await post(`/${code}/players`, { nickname: '여우' })).body
+  const other = await createRoom()
+  await start(code, token)
+  const words = ['여우', '한빛드론', '떡상', 'ㅋㅋㅋ']
+  const send = (who = token, list = words, round = 1) =>
+    post(`/${code}/chat`, { words: list, round }, who)
+  assert.equal((await send()).status, 409)
+  for (const who of [token, guest.token]) await post(`/${code}/rumor`, { isTrue: true }, who)
+  assert.equal((await send(other.token)).status, 403)
+  assert.equal((await send(token, words, 2)).status, 409)
+  for (const bad of [[], ['임의 입력'], Array(7).fill('좋아')])
+    assert.equal((await send(token, bad)).status, 400)
+  const replies = await Promise.all([send(), send()])
+  assert.deepEqual(replies.map((r) => r.status).sort(), [201, 429])
+  assert.equal((await send(guest.token, ['나이스'])).status, 201)
+  const messages = (await getState(code, guest.token)).body.messages
+  assert.equal(messages.length, 2)
+  assert.equal(messages[0].playerId, playerId)
+  assert.equal(messages[0].text, words.join(' '))
+  assert.equal(messages[1].text, '나이스')
+  await post(`/${code}/ready`, { phase: 'CHECK' }, token)
+  assert.equal((await send()).status, 409)
+  await post(`/${code}/ready`, { phase: 'CHECK' }, guest.token)
+  assert.equal((await getState(code, token)).body.messages, undefined)
+  assert.equal((await send()).status, 409)
+})

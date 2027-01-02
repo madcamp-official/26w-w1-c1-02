@@ -3,7 +3,7 @@ FROM node:24-alpine AS build
 WORKDIR /app/frontend
 COPY frontend/package*.json ./
 RUN npm ci --no-audit --no-fund
-COPY backend/src/correction.ts /app/backend/src/
+COPY backend/src/correction.ts backend/src/chatWords.ts /app/backend/src/
 COPY frontend ./
 RUN npm run build
 

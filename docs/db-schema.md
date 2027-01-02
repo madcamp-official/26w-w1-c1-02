@@ -15,6 +15,7 @@
 | trades | 매수·매도 기록 |
 | events | 게임의 라운드별 사건의 진실 문장과 거짓 문장 |
 | event_effects | 사건이 회사 주가에 주는 등락률 |
+| round_chat | 소문 확인 단계의 단어 채팅. 거래 진입 시 삭제 |
 | rumors | 참가자에게 배정된 사건과 진실·거짓 선택 |
 | round_infos | 게임별 라운드 제목과 돌아보기 설명 |
 
@@ -160,5 +161,16 @@ CREATE TABLE rumors (
   FOREIGN KEY (round_id) REFERENCES rounds(id),
   FOREIGN KEY (event_id) REFERENCES events(id),
   FOREIGN KEY (game_player_id) REFERENCES game_players(id)
+);
+
+CREATE TABLE IF NOT EXISTS round_chat (
+  id INT PRIMARY KEY AUTO_INCREMENT,
+  round_id INT NOT NULL,
+  game_player_id INT NOT NULL,
+  message VARCHAR(255) NOT NULL,
+  sent_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  INDEX chat_order (round_id, id),
+  FOREIGN KEY (round_id) REFERENCES rounds(id) ON DELETE CASCADE,
+  FOREIGN KEY (game_player_id) REFERENCES game_players(id) ON DELETE CASCADE
 );
 ```

@@ -1,3 +1,4 @@
+import type { ChatMessage } from '../../../backend/src/chatWords'
 import type { Rank, Result } from './results'
 import type { Company, Portfolio } from './market'
 import { queryOptions } from '@tanstack/react-query'
@@ -39,6 +40,7 @@ export type Playing = Base & {
   readyCount: number
   myClue: Clue
   rumors: Rumor[]
+  messages?: ChatMessage[]
 }
 export type Finished = Base & {
   status: 'FINISHED'

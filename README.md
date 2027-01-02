@@ -274,6 +274,12 @@ docker compose up -d --wait db
 docker compose exec -T db mysql -upoker -ppoker stock_poker < backend/db/quick-match.sql
 ```
 
+기존 로컬 DB에서 단어 채팅을 처음 사용할 때는 다음 명령으로 채팅 테이블을 추가합니다. 새 DB에는 자동으로 생성됩니다.
+
+```bash
+docker compose exec -T db mysql -upoker -ppoker stock_poker < backend/db/chat.sql
+```
+
 ```bash
 # 저장소 루트에서 실행 (Node.js 24, Docker Compose 필요)
 docker compose up -d --build backend

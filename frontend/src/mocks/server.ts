@@ -1,3 +1,4 @@
+import { composeMessage, type ChatMessage } from '../../../backend/src/chatWords'
 import { execute, initialPortfolio } from './market'
 import type { Order, Portfolio } from '../game/market'
 import { http, HttpResponse, getResponse } from 'msw'
@@ -24,6 +25,7 @@ type Room = {
   since: number
   roundSeconds: 30 | 120
   nextId: number
+  messages: (ChatMessage & { sentAt: number })[]
   match: Match
 }
 const rooms = new Map<string, Room>()
@@ -66,6 +68,7 @@ function cleanup() {
 }
 function beginRound(room: Room) {
   room.screen = 'SHARE'
+  room.messages = []
   room.match.result = null
   room.players.forEach((p) => {
     p.checked = false
@@ -76,6 +79,7 @@ function beginRound(room: Room) {
   })
 }
 function select(room: Room, screen: Screen) {
+  if (screen !== 'CHECK') room.messages = []
   if (
     screen === 'LOBBY' ||
     room.screen === 'LOBBY' ||
@@ -156,7 +160,11 @@ function advance(room: Room) {
     } else if (room.screen === 'TRADE') {
       settle(room.match, room.players)
       room.screen = 'RESULT'
-    } else room.screen = room.screen === 'SHARE' ? 'CHECK' : 'TRADE'
+    } else if (room.screen === 'SHARE') room.screen = 'CHECK'
+    else {
+      room.messages = []
+      room.screen = 'TRADE'
+    }
     room.since = Math.min(now, deadline)
   }
 }
@@ -209,6 +217,9 @@ function state(room: Room, member: Member): RoomState {
     readyCount: room.players.filter((p) => !p.hasLeft && ready(p, screen)).length,
     myClue: { true: pair.true, false: pair.false, sharedIsTrue: member.shared },
     rumors,
+    ...(screen === 'CHECK' && {
+      messages: room.messages.map(({ id, playerId, text }) => ({ id, playerId, text })),
+    }),
     companies: stocks,
     me: {
       ...account,
@@ -240,6 +251,7 @@ async function entry(request: Request, code?: string, quick = false) {
     } while (rooms.has(code))
     const room: Room = {
       isPublic: quick,
+      messages: [],
       match: newMatch(),
       players: [],
       screen: 'LOBBY',
@@ -267,7 +279,12 @@ const handlers = [
   ),
   http.all('*/api/rooms/:code/:action', async ({ request, params }) => {
     const body = request.body
-      ? ((await request.json()) as Partial<Order> & { isTrue?: boolean; phase?: string })
+      ? ((await request.json()) as Partial<Order> & {
+          isTrue?: boolean
+          phase?: string
+          round?: number
+          words?: unknown
+        })
       : {}
     cleanup()
     const room = rooms.get(String(params.code))
@@ -294,6 +311,21 @@ const handlers = [
       advance(room)
       cleanup()
       return HttpResponse.json({ hasLeft: true })
+    }
+    if (params.action === 'chat') {
+      if (room.screen !== 'CHECK' || body.round !== room.match.round || me.checked)
+        return fail(409, '지금은 채팅할 수 없어요')
+      const text = composeMessage(
+        body.words,
+        room.match.stocks.map((c) => c.name),
+        room.players.map((p) => p.nickname),
+      )
+      if (!text) return fail(400, '목록에 있는 단어를 골라 주세요')
+      const sentAt = Date.now()
+      if (room.messages.some((m) => m.playerId === me.playerId && sentAt - m.sentAt < 1000))
+        return fail(429, '잠시 후 다시 보내 주세요')
+      room.messages.push({ id: room.messages.length + 1, playerId: me.playerId, text, sentAt })
+      return HttpResponse.json({ sent: true }, { status: 201 })
     }
     if (params.action === 'rumor') {
       if (typeof body?.isTrue !== 'boolean') return fail(400, '카드를 선택해 주세요.')

@@ -1,4 +1,5 @@
 import express, { type ErrorRequestHandler, type Request } from 'express'
+import { sendChat } from './chat.ts'
 import { ApiError } from './errors.ts'
 import { startGame } from './games.ts'
 import { completePhase, shareRumor } from './phases.ts'
@@ -50,6 +51,12 @@ app.post('/api/rooms/:code/rumor', async (req, res) => {
   const isTrue = req.body?.isTrue
   if (typeof isTrue !== 'boolean') throw new ApiError(400, '진실이나 거짓을 골라 주세요')
   res.json(await shareRumor(req.params.code, readToken(req), isTrue))
+})
+
+app.post('/api/rooms/:code/chat', async (req, res) => {
+  res
+    .status(201)
+    .json(await sendChat(req.params.code, readToken(req), req.body?.round, req.body?.words))
 })
 
 app.post('/api/rooms/:code/trades', async (req, res) => {

@@ -174,3 +174,40 @@ for (const roundTitle of [undefined, '새로운 공급 계약']) {
     await page.screenshot({ path: info.outputPath('headline.png') })
   })
 }
+
+test('모바일과 PC에서 소문을 확인하고 단어를 조합해 주고받는다', async ({
+  page,
+  browser,
+}, info) => {
+  const guest = await browser.newPage({ viewport: { width: 390, height: 844 } })
+  await start(page, guest)
+  for (const tab of [page, guest]) {
+    await tab.getByText('진실', { exact: true }).click()
+    await tab.getByRole('button', { name: '진실 공유하기' }).click()
+  }
+  const click = (p: Page, name: string) => p.getByRole('button', { name, exact: true }).click()
+  await expect(guest.getByRole('listitem')).toHaveCount(4)
+  await click(guest, '단어 채팅')
+  for (const w of ['지민', '한빛드론', '떡락', '떡락 삭제', '떡상']) await click(guest, w)
+  await click(guest, '보내기')
+  await expect(page.getByRole('log')).toContainText('지민 한빛드론 떡상')
+  await click(page, '여우')
+  await click(page, '비우기')
+  await expect(page.getByRole('button', { name: '보내기' })).toBeDisabled()
+  await click(page, '나이스')
+  await click(page, 'ㅋㅋㅋ')
+  await click(page, '보내기')
+  await expect(guest.getByRole('log')).toContainText('나이스 ㅋㅋㅋ')
+  await page.screenshot({ path: info.outputPath('chat-pc.png') })
+  await guest.screenshot({ path: info.outputPath('chat-mobile.png') })
+  await guest.context().setOffline(true)
+  await expect(guest.getByRole('alert')).toContainText('연결')
+  await click(page, '좋아')
+  await click(page, '보내기')
+  await guest.context().setOffline(false)
+  await expect(guest.getByRole('log')).toContainText('좋아')
+  await expect(guest.getByRole('log')).toContainText('지민 한빛드론 떡상')
+  await click(page, '소문 확인 완료')
+  await expect(page.getByRole('button', { name: '좋아' })).toBeDisabled()
+  await guest.close()
+})
