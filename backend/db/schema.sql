@@ -83,8 +83,10 @@ CREATE TABLE round_prices (
   id INT PRIMARY KEY AUTO_INCREMENT,
   round_id INT NOT NULL,
   company_id INT NOT NULL,
-  base_price INT NOT NULL,
-  trade_price INT NOT NULL,
+  base_price INT NOT NULL, -- 사건만 반영한 가격
+  trade_price INT NOT NULL, -- 과열·저평가까지 반영한 가격
+  correction_rate DOUBLE NOT NULL, -- 과열(+)·저평가(-) 비율(%)
+  streak INT NOT NULL, -- 같은 쪽으로 몰린 연속 횟수
   UNIQUE (round_id, company_id),
   FOREIGN KEY (round_id) REFERENCES rounds(id),
   FOREIGN KEY (company_id) REFERENCES companies(id)

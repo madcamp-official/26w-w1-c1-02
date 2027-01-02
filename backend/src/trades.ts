@@ -2,6 +2,7 @@ import type { PoolConnection, RowDataPacket } from 'mysql2/promise'
 import { transaction } from './db.ts'
 import { ApiError } from './errors.ts'
 import { enterGame } from './phases.ts'
+import { readCompanies } from './prices.ts'
 
 export type Order = { companyId: number; side: 'BUY' | 'SELL'; quantity: number }
 
@@ -15,11 +16,8 @@ export async function trade(code: string, token: string | undefined, order: Orde
     if (me.is_ready) throw new ApiError(409, '이미 거래를 종료했어요')
 
     // 2. 회사의 가격과 내가 가진 주식을 읽는다.
-    // shortcut: 늘 시작가로 거래한다, 주가 정산을 만들 때 직전 라운드의 거래가로 바꾼다.
-    const [[company]] = await connection.execute<RowDataPacket[]>(
-      'SELECT start_price AS price FROM companies WHERE id = ?',
-      [companyId],
-    )
+    const companies = await readCompanies(connection, round.game_id)
+    const company = companies.find((company) => company.id === companyId)
     if (!company) throw new ApiError(404, '회사를 찾을 수 없어요')
     const holdings = await readHoldings(connection, me.id)
     const held = holdings.find((holding) => holding.companyId === companyId)

@@ -1,17 +1,15 @@
-import { randomInt, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 import type { PoolConnection, ResultSetHeader, RowDataPacket } from 'mysql2/promise'
 import { transaction } from './db.ts'
 import { ApiError } from './errors.ts'
-import { phaseSeconds } from './phases.ts'
 import { assignHost, authenticate, lockRoom, removeIdlePlayers } from './rooms.ts'
+import { startRound } from './rounds.ts'
 import { makeStory } from './story.ts'
 
 const SEATS = 4
-const START_CASH = 10_000_000
+export const START_CASH = 10_000_000
 // 사람과 이름이 겹치면 건너뛰므로 자리 수만큼 준비한다.
 const BOT_NAMES = ['여우', '고래', '불개미', '두더지']
-// 봇의 말을 무조건 믿거나 의심할 수 없도록 가끔 거짓을 고른다.
-const BOT_TRUTH_CHANCE = 0.6
 
 // 게임 시작: 방장이 누르면 봇을 채우고 1라운드를 연다.
 export async function startGame(code: string, token: string | undefined) {
@@ -109,37 +107,5 @@ async function saveStory(connection: PoolConnection, gameId: number) {
         )
       }
     }
-  }
-}
-
-// 라운드를 열고 사건 4개를 섞어 한 명에게 하나씩 나눠준다.
-async function startRound(
-  connection: PoolConnection,
-  gameId: number,
-  roundNo: number,
-  roundSeconds: number,
-) {
-  const [round] = await connection.execute<ResultSetHeader>(
-    `INSERT INTO rounds (game_id, round_no, phase, phase_ends_at)
-     VALUES (?, ?, 'SHARE', UTC_TIMESTAMP() + INTERVAL ? SECOND)`,
-    [gameId, roundNo, phaseSeconds('SHARE', roundSeconds)],
-  )
-  const [players] = await connection.execute<RowDataPacket[]>(
-    `SELECT game_players.id, is_bot
-     FROM game_players JOIN players ON players.id = player_id WHERE game_id = ?`,
-    [gameId],
-  )
-  const [events] = await connection.execute<RowDataPacket[]>(
-    'SELECT id FROM events WHERE game_id = ? AND round_no = ?',
-    [gameId, roundNo],
-  )
-  for (const player of players) {
-    const [event] = events.splice(randomInt(events.length), 1)
-    // 봇은 바로 고르고, 사람은 고를 때까지 NULL로 둔다.
-    const isTrue = player.is_bot ? Math.random() < BOT_TRUTH_CHANCE : null
-    await connection.execute(
-      'INSERT INTO rumors (round_id, event_id, game_player_id, is_true) VALUES (?, ?, ?, ?)',
-      [round.insertId, event.id, player.id, isTrue],
-    )
   }
 }

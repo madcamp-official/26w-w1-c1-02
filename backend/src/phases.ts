@@ -1,14 +1,11 @@
 import type { PoolConnection, RowDataPacket } from 'mysql2/promise'
 import { transaction } from './db.ts'
 import { ApiError } from './errors.ts'
-import { authenticate, lockRoom } from './rooms.ts'
+import { authenticate, lockRoom, markSeen } from './rooms.ts'
+import { phaseSeconds, readRound, startRound } from './rounds.ts'
+import { finishGame, LAST_ROUND, settleRound } from './settlement.ts'
 
-// 120초 라운드의 단계별 시간(초). 30초 라운드는 같은 비율로 줄인다.
-const PHASE_SECONDS = { SHARE: 20, CHECK: 40, TRADE: 40, RESULT: 20 }
-
-export function phaseSeconds(phase: keyof typeof PHASE_SECONDS, roundSeconds: number) {
-  return (PHASE_SECONDS[phase] * roundSeconds) / 120
-}
+const NEXT_PHASE = { SHARE: 'CHECK', CHECK: 'TRADE', TRADE: 'RESULT' } as const
 
 // 소문 공유: 진실이나 거짓을 한 번만 고른다. 고르면 이 단계는 자동으로 완료된다.
 export async function shareRumor(code: string, token: string | undefined, isTrue: boolean) {
@@ -47,8 +44,10 @@ export async function enterGame(
 ) {
   const room = await lockRoom(connection, code)
   const playerId = await authenticate(connection, room.id, token)
+  // 끊긴 줄 알았던 사람이 행동하면 다시 연결된 것이다.
+  await markSeen(connection, playerId)
+  if (room.status === 'PLAYING') await advancePhase(connection, room)
   if (room.status !== 'PLAYING') throw new ApiError(409, '게임 중이 아니에요')
-  await advancePhase(connection, room)
 
   const round = await readRound(connection, room.id)
   const [[me]] = await connection.execute<RowDataPacket[]>(
@@ -58,33 +57,34 @@ export async function enterGame(
   return { room, round, me }
 }
 
-// 지금 진행 중인 라운드를 읽는다.
-export async function readRound(connection: PoolConnection, roomId: number) {
-  const [[round]] = await connection.execute<RowDataPacket[]>(
-    `SELECT rounds.id, rounds.game_id, round_no, phase,
-            GREATEST(0, TIMESTAMPDIFF(SECOND, UTC_TIMESTAMP(), phase_ends_at)) AS remaining
-     FROM rounds JOIN games ON games.id = rounds.game_id
-     WHERE games.room_id = ? AND games.status = 'PLAYING'
-     ORDER BY round_no DESC LIMIT 1`,
-    [roomId],
-  )
-  return round
-}
-
 async function markReady(connection: PoolConnection, gamePlayerId: number) {
   await connection.execute('UPDATE game_players SET is_ready = TRUE WHERE id = ?', [gamePlayerId])
 }
 
 // 모두 완료했거나 시간이 끝났으면 다음 단계로 넘긴다.
 // 따로 도는 타이머 없이 요청이 올 때마다 확인한다. 밀린 단계가 여러 개면 한꺼번에 넘긴다.
-// shortcut: 거래(TRADE)에서 멈춘다, 주가 정산을 만들 때 결과와 다음 라운드로 잇는다.
 export async function advancePhase(connection: PoolConnection, room: RowDataPacket) {
   while (true) {
+    // 1. 아직 기다려야 하면 그대로 둔다.
     const round = await readRound(connection, room.id)
-    if (round.phase !== 'SHARE' && round.phase !== 'CHECK') return
     const isTimeOver = round.remaining === 0
     if (!isTimeOver && (await isSomeoneThinking(connection, round.game_id))) return
+    await connection.execute('UPDATE game_players SET is_ready = FALSE WHERE game_id = ?', [
+      round.game_id,
+    ])
 
+    // 2. 결과까지 봤으면 게임을 끝내거나 다음 라운드를 연다.
+    if (round.phase === 'RESULT') {
+      if (round.round_no === LAST_ROUND) {
+        await finishGame(connection, round.game_id, room.id)
+        room.status = 'FINISHED' // 이 함수를 부른 쪽도 게임이 끝난 것을 알게 한다.
+        return
+      }
+      await startRound(connection, round.game_id, round.round_no + 1, room.round_seconds)
+      continue
+    }
+
+    // 3. 지금 단계를 마무리한다.
     if (round.phase === 'SHARE') {
       // 시간 안에 고르지 않은 사람은 진실을 공유한 것으로 한다.
       await connection.execute(
@@ -92,11 +92,11 @@ export async function advancePhase(connection: PoolConnection, room: RowDataPack
         [round.id],
       )
     }
-    const next = round.phase === 'SHARE' ? 'CHECK' : 'TRADE'
-    await connection.execute('UPDATE game_players SET is_ready = FALSE WHERE game_id = ?', [
-      round.game_id,
-    ])
+    if (round.phase === 'TRADE') await settleRound(connection, round)
+
+    // 4. 같은 라운드의 다음 단계로 바꾼다.
     // 시간이 끝나서 넘어갈 때는 원래 끝났어야 할 시각부터 다음 단계를 잰다.
+    const next = NEXT_PHASE[round.phase as keyof typeof NEXT_PHASE]
     await connection.execute(
       `UPDATE rounds
        SET phase = ?, phase_ends_at = IF(?, phase_ends_at, UTC_TIMESTAMP()) + INTERVAL ? SECOND
