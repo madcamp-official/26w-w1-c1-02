@@ -13,6 +13,7 @@ Authorization: Bearer {token}
 - `:code`에는 6자리 방 코드를 넣는다. 예: `/api/rooms/F7K2W9/state`
 - 프론트에서 버튼을 막더라도 서버에서 한 번 더 확인한다.
 - 진실·거짓 문장은 프론트 코드에 적지 않고 API로만 보낸다.
+- 이 문서의 사건 예시는 회사 이름만 게임과 같은 가상 상황이다. 실제 시나리오와 관계없고 게임에 나오지 않는다.
 - 에러는 아래 모양으로 보내고, `message`에는 이유를 구체적으로 적는다.
 
 ```json
@@ -172,7 +173,7 @@ Authorization: Bearer {token}
   "isPublic": false,
   "roundSeconds": 120,
   "round": 1,
-  "roundTitle": "온누리제약, 신약 ‘폴라’ 개발 착수!",
+  "roundTitle": "네 회사 합동 가을 운동회 개막!",
   "phase": "TRADE",
   "remainingSeconds": 32,
   "readyCount": 2,
@@ -198,14 +199,14 @@ Authorization: Bearer {token}
   "myClue": {
     "sharedIsTrue": true,
     "true": {
-      "title": "8곳 참여",
-      "subtitle": "운송 물량 증가",
-      "text": "병원 **8곳**이 온누리제약의 폴라 신약 시험에 참여해 하늘배송의 운송 물량이 **늘었다.**"
+      "title": "줄다리기 1등",
+      "subtitle": "떡볶이 100인분 획득",
+      "text": "온누리제약과 하늘배송이 운동회 줄다리기에서 **1등**을 해 떡볶이 **100인분**을 받았다."
     },
     "false": {
-      "title": "2곳 참여",
-      "subtitle": "운송 물량 감소",
-      "text": "병원 **2곳**만 온누리제약의 폴라 신약 시험에 참여해 하늘배송의 운송 물량이 **줄었다.**"
+      "title": "줄다리기 꼴찌",
+      "subtitle": "떡볶이 획득 실패",
+      "text": "온누리제약과 하늘배송이 운동회 줄다리기에서 **꼴찌**를 해 떡볶이를 **한 접시도** 못 받았다."
     }
   },
   "companies": [
@@ -222,8 +223,8 @@ Authorization: Bearer {token}
   "rumors": [
     {
       "playerId": 1,
-      "text": "병원 **8곳**이 온누리제약의 폴라 신약 시험에 참여해 하늘배송의 운송 물량이 **늘었다.**",
-      "summary": "온누리제약 임상 **8곳 참여**, 하늘배송 물량 증가"
+      "text": "온누리제약과 하늘배송이 운동회 줄다리기에서 **1등**을 해 떡볶이 **100인분**을 받았다.",
+      "summary": "온누리제약·하늘배송, 줄다리기 **1등**으로 떡볶이 획득"
     }
   ],
   "result": null,
@@ -268,15 +269,15 @@ Authorization: Bearer {token}
 
 ```json
 {
-  "profits": [{ "playerId": 1, "profit": 182400 }],
+  "profits": [{ "playerId": 1, "profit": 114000 }],
   "events": [
     {
       "playerId": 1,
       "isTrue": true,
-      "trueText": "병원 **8곳**이 온누리제약의 폴라 신약 시험에 참여해 하늘배송의 운송 물량이 **늘었다.**",
+      "trueText": "온누리제약과 하늘배송이 운동회 줄다리기에서 **1등**을 해 떡볶이 **100인분**을 받았다.",
       "effects": [
-        { "companyId": 3, "changeRate": 18 },
-        { "companyId": 4, "changeRate": 12 }
+        { "companyId": 3, "changeRate": 10 },
+        { "companyId": 4, "changeRate": 7 }
       ]
     }
   ]
@@ -407,23 +408,23 @@ Authorization: Bearer {token}
   "rounds": [
     {
       "round": 1,
-      "title": "온누리제약, 신약 ‘폴라’ 개발 착수!",
-      "explanation": "참여 8곳 + 취소 2곳 = 10곳",
+      "title": "네 회사 합동 가을 운동회 개막!",
+      "explanation": "음정 45점 + 박자 50점 = 95점",
       "events": [
         {
           "playerId": 2,
           "isTrue": false,
-          "trueText": "온누리제약의 임상 취소가 **2곳**에 그쳐 한빛드론과 태산드론의 공동 정비 예산이 **늘었다.**",
-          "falseText": "온누리제약의 임상 취소가 **8곳**에 달해 한빛드론과 태산드론의 공동 정비 예산이 **삭감됐다.**",
+          "trueText": "한빛드론과 태산드론이 온누리제약 응원가로 노래자랑에 나가 **95점**을 받았다.",
+          "falseText": "한빛드론과 태산드론이 온누리제약 응원가로 노래자랑에 나가 **15점**을 받았다.",
           "effects": [
-            { "companyId": 1, "changeRate": 12 },
-            { "companyId": 2, "changeRate": 12 },
-            { "companyId": 3, "changeRate": 6 }
+            { "companyId": 1, "changeRate": 8 },
+            { "companyId": 2, "changeRate": 8 },
+            { "companyId": 3, "changeRate": 5 }
           ]
         }
       ],
       "prices": [
-        { "companyId": 3, "basePrice": 94240, "price": 94240, "correctionRate": 0 }
+        { "companyId": 3, "basePrice": 87400, "price": 87400, "correctionRate": 0 }
       ]
     }
   ]
