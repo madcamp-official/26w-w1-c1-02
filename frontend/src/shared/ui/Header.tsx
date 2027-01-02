@@ -1,13 +1,23 @@
+import type { ReactNode } from 'react'
 import exit from '../assets/exit.svg'
 import styles from './Header.module.css'
 
-export function Header({ onExit, finished = false }: { onExit?: () => void; finished?: boolean }) {
+export function Header({
+  children,
+  onExit,
+  finished = false,
+}: {
+  children?: ReactNode
+  onExit?: () => void
+  finished?: boolean
+}) {
   return (
     <header className={styles.header}>
       <div className={styles.brand}>
         <img src="/brand.svg" alt="" />
         Stock Poker
       </div>
+      {children}
       {finished ? (
         <span className={styles.finished}>최종 순위 · 6라운드 종료</span>
       ) : (

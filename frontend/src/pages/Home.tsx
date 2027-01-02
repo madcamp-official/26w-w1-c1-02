@@ -1,3 +1,4 @@
+import { GameGuide } from '../features/lobby/guide/GameGuide'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useLocation, useNavigate, useOutletContext } from 'react-router'
 import { useMutation } from '@tanstack/react-query'
@@ -41,7 +42,9 @@ export function Home() {
   }
   return (
     <>
-      <Header />
+      <Header>
+        <GameGuide />
+      </Header>
       <main className={styles.home}>
         <div className={styles.intro}>
           <h1>속이고, 읽고, 투자하세요</h1>

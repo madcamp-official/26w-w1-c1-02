@@ -1,3 +1,4 @@
+import { GameGuide } from '../features/lobby/guide/GameGuide'
 import { RoundPaper } from '../features/share/RoundPaper'
 import { Ranking } from '../features/results/Ranking'
 import { RoundResult, Announcement } from '../features/results/RoundResult'
@@ -152,7 +153,9 @@ function ConnectedRoom({ session }: { session: Session }) {
   }
   return (
     <>
-      <Header finished={finished && !waiting && !reviewing} onExit={reviewing ? undefined : exit} />
+      <Header finished={finished && !waiting && !reviewing} onExit={reviewing ? undefined : exit}>
+        {waiting && <GameGuide />}
+      </Header>
       {error && (
         <p className={styles.notice} role="alert">
           연결을 확인하고 있어요. 잠시만 기다려 주세요.
