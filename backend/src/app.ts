@@ -1,10 +1,20 @@
-import express, { type ErrorRequestHandler } from 'express'
+import express, { type ErrorRequestHandler, type Request } from 'express'
 import { ApiError } from './errors.ts'
-import { createRoom, getState, joinRoom, leaveRoom, parseNickname } from './rooms.ts'
+import { startGame } from './games.ts'
+import { completePhase, shareRumor } from './phases.ts'
+import { getReview } from './review.ts'
+import { createRoom, joinRoom, leaveRoom, parseNickname } from './rooms.ts'
+import { getState } from './state.ts'
+import { trade } from './trades.ts'
 
 export const app = express()
 
 app.use(express.json())
+
+// 헤더는 "Bearer {token}" 모양이므로 뒤쪽 토큰만 꺼낸다.
+function readToken(req: Request) {
+  return req.headers.authorization?.match(/^Bearer (.+)$/)?.[1]
+}
 
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok' })
@@ -24,15 +34,45 @@ app.post('/api/rooms/:code/players', async (req, res) => {
   res.status(201).json(await joinRoom(req.params.code, nickname))
 })
 
+app.post('/api/rooms/:code/start', async (req, res) => {
+  res.json(await startGame(req.params.code, readToken(req)))
+})
+
 app.get('/api/rooms/:code/state', async (req, res) => {
-  // 헤더는 "Bearer {token}" 모양이므로 뒤쪽 토큰만 꺼낸다.
-  const token = req.headers.authorization?.match(/^Bearer (.+)$/)?.[1]
-  res.json(await getState(req.params.code, token))
+  res.json(await getState(req.params.code, readToken(req)))
+})
+
+app.post('/api/rooms/:code/rumor', async (req, res) => {
+  const isTrue = req.body?.isTrue
+  if (typeof isTrue !== 'boolean') throw new ApiError(400, '진실이나 거짓을 골라 주세요')
+  res.json(await shareRumor(req.params.code, readToken(req), isTrue))
+})
+
+app.post('/api/rooms/:code/trades', async (req, res) => {
+  const { companyId, side, quantity } = req.body ?? {}
+  if (side !== 'BUY' && side !== 'SELL') throw new ApiError(400, '매수나 매도를 골라 주세요')
+  if (!Number.isSafeInteger(quantity) || quantity < 1) {
+    throw new ApiError(400, '수량은 1 이상의 정수로 입력해 주세요')
+  }
+  if (!Number.isSafeInteger(companyId)) throw new ApiError(400, '회사를 골라 주세요')
+  const order = { companyId, side, quantity }
+  res.status(201).json(await trade(req.params.code, readToken(req), order))
+})
+
+app.post('/api/rooms/:code/ready', async (req, res) => {
+  const phase = req.body?.phase
+  if (!['CHECK', 'TRADE', 'RESULT'].includes(phase)) {
+    throw new ApiError(400, '완료할 단계가 잘못됐어요')
+  }
+  res.json(await completePhase(req.params.code, readToken(req), phase))
+})
+
+app.get('/api/rooms/:code/review', async (req, res) => {
+  res.json(await getReview(req.params.code, readToken(req)))
 })
 
 app.post('/api/rooms/:code/leave', async (req, res) => {
-  const token = req.headers.authorization?.match(/^Bearer (.+)$/)?.[1]
-  res.json(await leaveRoom(req.params.code, token))
+  res.json(await leaveRoom(req.params.code, readToken(req)))
 })
 
 app.use(() => {
