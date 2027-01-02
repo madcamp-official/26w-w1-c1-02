@@ -87,7 +87,9 @@ export function Review({
         </div>
       </div>
       <footer className={s.footer}>
-        {round.round} / {data.rounds.length} 라운드 · {round.title}
+        <span>
+          {round.round} / {data.rounds.length} 라운드 · {round.title}
+        </span>
         <button onClick={back}>
           최종 순위로 돌아가기 <span aria-hidden="true">→</span>
         </button>

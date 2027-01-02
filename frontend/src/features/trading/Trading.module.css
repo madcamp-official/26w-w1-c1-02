@@ -10,7 +10,7 @@
   position: relative;
   isolation: isolate;
   transform: translateX(-6px);
-  height: calc(100dvh - 247px);
+  height: calc(var(--stage) - 247px);
   min-height: 465px;
   color: #18252b;
   display: grid;
@@ -249,7 +249,7 @@
 }
 @media (max-height: 870px) {
   .layout {
-    height: calc(100dvh - 244px);
+    height: calc(var(--stage) - 244px);
   }
   .market {
     padding-block: 16px;
@@ -281,78 +281,346 @@
 
 /* Let the quote and order rows grow for long prices and larger system fonts. */
 .market {
-  grid-template-rows: minmax(73.73px,auto) minmax(89.1px,auto) minmax(146px,1fr) auto;
+  grid-template-rows: minmax(73.73px, auto) minmax(89.1px, auto) minmax(146px, 1fr) auto;
 }
-.row {min-height:33px;height:auto;gap:6px;flex-wrap:wrap}
-.stepper {grid-template-columns:54px minmax(0,1fr) 54px}
-.stepper > div {white-space:nowrap}
-.actions button {min-width:0;padding-inline:6px;word-break:keep-all}
-.assets,.quote > span {word-break:keep-all}
-.quote > strong,.row strong {white-space:nowrap}
-.row strong {margin-left:auto}
-@media(max-height:870px) {
-  .market {grid-template-rows:minmax(65px,auto) minmax(66px,auto) minmax(130px,1fr) auto}
+.row {
+  min-height: 33px;
+  height: auto;
+  gap: 6px;
+  flex-wrap: wrap;
 }
-@media(max-width:1240px) {
-  .layout {--panel-gap:12px;grid-template-columns:minmax(0,1fr) clamp(246px,25vw,300px)}
-  .market {padding-inline:16px}
-  .tickers button {padding-inline:8px;font-size:15px}
-  .tickers strong {font-size:17px}
-  .quote {gap:8px}
-  .quote > strong {font-size:clamp(27px,2.9vw,36px)}
-  .quote > span {font-size:15px}
-  .assets {font-size:13px;line-height:20px}
-  .order {gap:16px;grid-template-columns:minmax(0,1fr) minmax(0,1.06fr)}
-  .row {font-size:14px}
-  .row small,.mode {font-size:12px}
-  .row strong {font-size:21px}
-  .actions button,.actions button:disabled {font-size:15px;line-height:20px}
+.stepper {
+  grid-template-columns: 54px minmax(0, 1fr) 54px;
 }
-@media(min-width:960px) and (max-height:709px) {
-  .layout {height:calc(100dvh - var(--header) - 136px);transform:none}
+.stepper > div {
+  white-space: nowrap;
 }
-@media(max-width:959px) {
-  .layout {display:block;transform:none;height:auto;min-height:0;background:white;border-radius:18px}
-  .layout::before,.market::after {display:none}
-  .layout > section,.layout > aside {height:auto}
-  .market {padding:16px;grid-template-rows:auto auto clamp(165px,29dvh,260px) auto}
-  .quote {padding:12px 0;flex-wrap:wrap}
-  .chart {padding-bottom:14px}
-  .order {padding-top:12px}
-  .actions {padding-top:14px}
-  .footer {position:sticky;bottom:0;z-index:1;background:var(--table);min-height:72px;height:auto;padding:10px 0 max(10px,env(safe-area-inset-bottom));gap:8px;font:var(--strong)}
-  .footer button {flex:none;max-width:46%;height:48px}
-  .footer b {font:var(--badge);margin-right:6px}
+.actions button {
+  min-width: 0;
+  padding-inline: 6px;
+  word-break: keep-all;
 }
-@media(max-width:680px) {
-  .market {padding:12px;grid-template-rows:auto auto clamp(150px,23dvh,214px) auto}
-  .tickers {gap:3px;grid-template-columns:repeat(4,minmax(0,1fr))}
-  .tickers button {padding:6px 2px;border-radius:9px;text-align:center;font:600 clamp(12px,3.1vw,15px)/20px var(--font)}
-  .tickers strong {font-size:clamp(13px,3.4vw,16px);line-height:20px;letter-spacing:-.4px}
-  .tickers span[role='img'] {margin-left:1px;font-size:12px}
-  .quote {justify-content:start;gap:0 10px;padding:8px 0 4px}
-  .quote > strong {font-size:26px;line-height:36px}
-  .quote > span {font:var(--badge)}
-  .assets {width:100%;min-height:40px;text-align:left}
-  .order {grid-template-columns:minmax(0,1fr);gap:8px;padding-top:6px}
-  .row strong {font-size:20px}
-  .row small,.mode {font-size:13px}
-  .stepper {height:44px;margin:6px 0}
-  .parts button {height:36px}
-  .actions {padding-top:4px}
-  .actions button {height:54px}
-  .actions,.parts {gap:6px}
-  .footer {font-size:14px}
-  .footer b {padding:2px 6px}
-  .footer button {font-size:14px}
+.assets,
+.quote > span {
+  word-break: keep-all;
 }
-@media(max-width:385px) {
-  .tickers {grid-template-columns:repeat(2,1fr)}
-  .tickers button {display:flex;align-items:center;justify-content:space-between;padding:9px 6px}
-  .tickers strong {margin:0}
-  .mode {gap:5px;font-size:12px}
-  .row small {font-size:12px}
-  .footer {font-size:13px;line-height:20px}
-  .footer b {display:block;width:fit-content}
-  .footer button span {display:none}
+.quote > strong,
+.row strong {
+  white-space: nowrap;
+}
+.row strong {
+  margin-left: auto;
+}
+@media (max-height: 870px) {
+  .market {
+    grid-template-rows: minmax(65px, auto) minmax(66px, auto) minmax(130px, 1fr) auto;
+  }
+}
+@media (max-width: 1240px) {
+  .layout {
+    --panel-gap: 12px;
+    grid-template-columns: minmax(0, 1fr) clamp(246px, 25vw, 300px);
+  }
+  .market {
+    padding-inline: 16px;
+  }
+  .tickers button {
+    padding-inline: 8px;
+    font-size: 15px;
+  }
+  .tickers strong {
+    font-size: 17px;
+  }
+  .quote {
+    gap: 8px;
+  }
+  .quote > strong {
+    font-size: clamp(27px, 2.9vw, 36px);
+  }
+  .quote > span {
+    font-size: 15px;
+  }
+  .assets {
+    font-size: 13px;
+    line-height: 20px;
+  }
+  .order {
+    gap: 16px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.06fr);
+  }
+  .row {
+    font-size: 14px;
+  }
+  .row small,
+  .mode {
+    font-size: 12px;
+  }
+  .row strong {
+    font-size: 21px;
+  }
+  .actions button,
+  .actions button:disabled {
+    font-size: 15px;
+    line-height: 20px;
+  }
+}
+@media (min-width: 960px) and (max-height: 709px) {
+  .layout {
+    height: calc(var(--stage) - var(--header) - 136px);
+    transform: none;
+  }
+}
+
+.noPosition,
+.current {
+  display: none;
+}
+@media (min-width: 960px) {
+  .market {
+    min-height: min-content;
+  }
+  .layout {
+    min-height: 465px;
+  }
+  .tickers button {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .assets {
+    flex-shrink: 0;
+    max-width: 48%;
+  }
+  .quote > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-width: 959px) {
+  .layout {
+    display: block;
+    transform: none;
+    height: auto;
+    min-height: 0;
+    margin: 0 auto 50px;
+    max-width: 800px;
+    isolation: auto;
+  }
+  .layout::before,
+  .market::after {
+    display: none;
+  }
+  .layout > section,
+  .layout > aside {
+    height: auto;
+  }
+  .market {
+    background: white;
+    border-radius: 18px;
+    padding: 16px;
+    grid-template-rows: auto auto clamp(160px, 28dvh, 282px) auto;
+  }
+  .quote {
+    padding: 10px 0;
+    flex-wrap: wrap;
+  }
+  .chart {
+    padding-bottom: 12px;
+  }
+  .order {
+    padding-top: 12px;
+  }
+  .actions {
+    padding-top: 14px;
+  }
+  .footer {
+    max-width: 800px;
+    margin: auto;
+    display: block;
+    position: relative;
+    height: auto;
+    padding: 8px 0 max(16px, env(safe-area-inset-bottom));
+    font: var(--badge);
+  }
+  .footer div {
+    position: absolute;
+    bottom: 100%;
+    min-height: 50px;
+    width: calc(100% - 106px);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    word-break: keep-all;
+    line-height: 18px;
+  }
+  .footer div:has([role='alert']) {
+    position: static;
+    width: 100%;
+  }
+  .footer b {
+    font: 700 12px/18px var(--font);
+    margin: 0;
+    flex: none;
+    padding: 4px;
+  }
+  .current {
+    display: inline;
+  }
+  .footer button,
+  .footer strong {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 54px;
+    font: var(--strong);
+  }
+  .footer button span {
+    display: none;
+  }
+}
+@media (max-width: 680px) {
+  .layout,
+  .footer {
+    max-width: 510px;
+  }
+  .market {
+    padding: 10px 14px 16px;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto auto clamp(130px, 19dvh, 204px) auto auto;
+  }
+  .tickers,
+  .chart,
+  .assets,
+  .order {
+    grid-column: 1/-1;
+  }
+  .tickers {
+    gap: 2px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin-inline: -7px;
+  }
+  .tickers button {
+    padding: 5px 1px;
+    border-radius: 9px;
+    text-align: center;
+    font: 600 clamp(12px, 3.25vw, 15px) / 19px var(--font);
+    letter-spacing: -0.45px;
+  }
+  .tickers strong {
+    font-size: clamp(12px, 3.35vw, 16px);
+    line-height: 18px;
+    letter-spacing: -0.4px;
+    overflow-wrap: anywhere;
+  }
+  .tickers span[role='img'] {
+    margin-left: 1px;
+    font-size: 11px;
+  }
+  .quote {
+    display: contents;
+  }
+  .quote > strong {
+    font-size: clamp(22px, 6.4vw, 30px);
+    line-height: 40px;
+  }
+  .quote > span {
+    align-self: center;
+    font: var(--badge);
+    padding-left: 10px;
+    overflow-wrap: anywhere;
+  }
+  .chart {
+    grid-row: 3;
+    padding-bottom: 6px;
+  }
+  .assets {
+    grid-row: 4;
+    width: 100%;
+    margin: 0;
+    background: #f3f5f8;
+    border-radius: 10px;
+    padding: 9px 12px;
+    font: var(--badge);
+    text-align: left;
+  }
+  .assets > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .assets > div + div {
+    font: 400 13px/20px var(--font);
+    margin-top: 4px;
+  }
+  .assets .separator {
+    display: none;
+  }
+  .order {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    padding-top: 6px;
+    border: 0;
+  }
+  .row strong {
+    font-size: 20px;
+  }
+  .row small,
+  .mode {
+    font-size: 13px;
+  }
+  .mode button {
+    min-height: 32px;
+  }
+  .stepper {
+    height: 46px;
+    margin: 5px 0 8px;
+  }
+  .parts button {
+    height: 38px;
+  }
+  .actions {
+    padding-top: 4px;
+  }
+  .actions button {
+    height: 54px;
+  }
+  .actions,
+  .parts {
+    gap: 7px;
+  }
+  .footer {
+    font-size: 13px;
+    line-height: 18px;
+  }
+  .footer div {
+    font-size: 12px;
+  }
+  .receiptName {
+    display: none;
+  }
+}
+@media (max-width: 365px) {
+  .market {
+    padding-inline: 10px;
+  }
+  .tickers {
+    margin-inline: -5px;
+  }
+  .tickers button {
+    font-size: 11px;
+  }
+  .mode {
+    gap: 5px;
+    font-size: 12px;
+  }
+  .row small {
+    font-size: 12px;
+  }
+  .assets {
+    font-size: 13px;
+    padding: 8px;
+  }
+  .footer {
+    font-size: 12px;
+  }
 }

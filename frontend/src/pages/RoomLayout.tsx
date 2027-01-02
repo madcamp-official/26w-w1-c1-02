@@ -5,7 +5,7 @@ import { RoundResult, Announcement } from '../features/results/RoundResult'
 import { Review } from '../features/results/Review'
 import { Trading } from '../features/trading/Trading'
 import openingBell from '../features/trading/opening-bell.svg'
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Navigate,
@@ -146,6 +146,11 @@ function ConnectedRoom({ session }: { session: Session }) {
   const host = players.some((p) => p.playerId === session.playerId && p.isHost)
   const screen = data?.status === 'PLAYING' ? data.phase : data?.status
   const waiting = screen === 'LOBBY' || (screen === 'FINISHED' && (!data?.me || returned))
+  // Short viewports may be scrolled to the previous screen's action button.
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0)
+  }, [phaseKey, reviewing, waiting])
+
   function cancel() {
     if (blocker.state === 'blocked' && !leave.isPending) {
       leave.reset()

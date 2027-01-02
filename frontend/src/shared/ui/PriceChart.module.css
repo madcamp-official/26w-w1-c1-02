@@ -70,15 +70,40 @@
     top: calc(100% + 7px);
   }
 }
-.chart {container-type:inline-size}
+.chart {
+  container-type: inline-size;
+}
 @container (max-width:680px) {
-  .plot {inset:10% 62px 22% 18px;font-size:12px}
-  .grid span {left:calc(100% + 8px)}
-  .day {top:calc(100% + 8px)}
-  .plot button {width:24px}
-  .plot:has(button:nth-of-type(10)) .day:nth-of-type(even):not(:last-of-type) {display:none}
+  .plot {
+    inset: 10% 66px 22% 18px;
+    font-size: 12px;
+  }
+  .grid span {
+    left: calc(100% + 12px);
+    white-space: nowrap;
+  }
+  .day {
+    top: calc(100% + 8px);
+  }
+  .plot button {
+    width: 24px;
+  }
+  .plot:has(button:nth-of-type(10)) .day:nth-of-type(even):not(:last-of-type) {
+    display: none;
+  }
 }
 @container (max-width:435px) {
-  .day:nth-of-type(even):not(:last-of-type),.day:nth-last-of-type(2):not(:first-of-type) {display:none}
-  .plot button {width:clamp(16px,6cqw,24px)}
+  .plot:has(button:nth-of-type(8)) .day:nth-of-type(even):not(:last-of-type),
+  .plot:has(button:nth-of-type(8)) .day:nth-last-of-type(2):not(:first-of-type) {
+    display: none;
+  }
+  .plot button {
+    width: clamp(16px, 6cqw, 24px);
+  }
+}
+@container (max-width:340px) {
+  .day:nth-of-type(even):not(:last-of-type),
+  .day:nth-last-of-type(2):not(:first-of-type) {
+    display: none;
+  }
 }

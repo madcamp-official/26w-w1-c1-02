@@ -28,7 +28,10 @@ export const News = memo(function News({ players, rumors, playerId, clue }: News
         ))}
       </div>
       <button onClick={() => modal.current?.showModal()}>
-        소문 전체 보기 <span aria-hidden="true">→</span>
+        <span className={s.desktop}>
+          소문 전체 보기 <span aria-hidden="true">→</span>
+        </span>
+        <span className={s.mobile}>소문 다시 보기</span>
       </button>
       <dialog
         ref={modal}
@@ -39,8 +42,12 @@ export const News = memo(function News({ players, rumors, playerId, clue }: News
         }}
       >
         <Chat players={players} rumors={rumors} playerId={playerId} />
-        <button aria-label="닫기" onClick={() => modal.current?.close()}>
-          ×
+        <button onClick={() => modal.current?.close()}>
+          <span className={s.desktop}>
+            <span aria-hidden="true">×</span>
+            <span className={s.sr}>닫기</span>
+          </span>
+          <span className={s.mobile}>거래로 돌아가기</span>
         </button>
       </dialog>
     </aside>

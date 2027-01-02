@@ -115,3 +115,54 @@
   border-radius: 18px;
   font: var(--emphasis);
 }
+
+@media (max-width: 600px), (max-height: 680px) {
+  .trigger {
+    font-size: 14px;
+  }
+  .trigger:not(:last-of-type) {
+    margin-right: 14px;
+  }
+  .panel {
+    padding: 60px 16px 18px;
+  }
+  .modal {
+    border-radius: 24px;
+  }
+  .back,
+  .close {
+    top: 6px;
+  }
+  .back {
+    left: 6px;
+  }
+  .close {
+    right: 6px;
+  }
+  .modal h2 {
+    font-size: clamp(21px, 6vw, 27px);
+    line-height: 1.35;
+    margin-bottom: 24px;
+  }
+  .modal img {
+    width: min(75%, 31dvh);
+  }
+  .legend {
+    font-size: 13px;
+    gap: 6px 14px;
+  }
+  .dots {
+    margin: 32px 0 22px;
+  }
+  .next {
+    height: 54px;
+    font: var(--label);
+    border-radius: 12px;
+  }
+}
+@media (max-width: 365px) {
+  .trigger svg,
+  .trigger img {
+    display: none;
+  }
+}

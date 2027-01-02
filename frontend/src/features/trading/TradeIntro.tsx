@@ -164,8 +164,7 @@ export function TradeIntro({ market }: { market: RefObject<HTMLElement | null> }
             <h2>주가 그래프</h2>
             <strong>왼쪽은 과거, 오른쪽 끝은 지금이에요.</strong>
             <p>
-              회사의 가치가 높아지면{' '}
-              <br />
+              회사의 가치가 높아지면 <br />
               주가도 오를 수 있어요.
             </p>
           </section>
