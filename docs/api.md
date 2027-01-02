@@ -173,6 +173,7 @@ Authorization: Bearer {token}
     "isReady": false,
     "cash": 9240000,
     "totalAsset": 10000000,
+    "rank": 1,
     "tradeCount": 1,
     "holdings": [{ "companyId": 3, "quantity": 10, "avgPrice": 76000 }]
   },
@@ -219,6 +220,7 @@ Authorization: Bearer {token}
 | remainingSeconds | 이 단계의 남은 시간(초) |
 | readyCount | 완료한 사람 수. 봇과 연결이 끊긴 사람은 완료로 세고, 나간 사람은 빼고 센다. 화면에는 "1 / 3명 완료"처럼 보여주며, 전체 인원은 `players`에서 `hasLeft`가 `false`인 사람 수다 |
 | players | 이번 판 참가자와 지금 방에 있는 사람 |
+| me.rank | 지금 총자산으로 매긴 내 순위. 총자산이 같으면 순위도 같다 |
 | me.tradeCount | 이번 라운드에 체결한 주문 수 |
 | myClue.sharedIsTrue | 내가 공유한 것. 공유 전이면 `null` |
 | companies.price | 지금 사고파는 가격 |
