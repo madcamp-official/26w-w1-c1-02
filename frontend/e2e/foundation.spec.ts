@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import type { Playing } from '../src/game/room'
 for (const [width, height] of [
   [1440, 900],
   [1366, 768],
@@ -93,7 +94,13 @@ for (const [width, height] of [
         await page.keyboard.press('Shift+d')
       }
       if (value === 'RESULT') {
-        await expect(page.getByText('10,221,990원')).toBeVisible()
+        // Bot orders move the price, so derive the total from the current room state.
+        const state = await page.waitForResponse((r) => r.url().endsWith('/state'))
+        const { companies } = (await state.json()) as Playing
+        const total = 9460000 + 10 * companies.find((c) => c.name === '한빛드론')!.price
+        await expect(page.getByText('내 총자산').locator('strong')).toHaveText(
+          total.toLocaleString('ko-KR') + '원',
+        )
         const table = page.getByRole('region', { name: '발언 대조' })
         const rows = table.getByRole('article')
         await expect(rows).toHaveCount(4)
