@@ -31,6 +31,35 @@
   font-size: 5.6cqw;
 }
 
+.paper[data-breaking] {
+  width: min(1040px, 96vw, 156dvh);
+}
+.flash,
+.paper .rate {
+  position: absolute;
+  top: 16.75%;
+  transform: translate(-50%, -50%);
+  font: 900 3.8cqw/1 var(--font);
+}
+.flash {
+  left: 15%;
+  background: var(--gain);
+  color: white;
+  padding: 0.75cqw 1.7cqw;
+  transform: translate(-50%, -50%) rotate(-4deg);
+}
+.paper .rate {
+  left: 87%;
+  color: var(--loss);
+}
+.paper .rate[data-gain='true'] {
+  color: var(--gain);
+}
+.paper[data-breaking] strong {
+  font-size: 4.6cqw;
+  line-height: 1.22;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .paper {
     animation-name: spinIn;

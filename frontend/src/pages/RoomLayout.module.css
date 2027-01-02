@@ -50,6 +50,9 @@
   letter-spacing: -1px;
   animation: reveal both;
 }
+.intro[data-phase-intro='NEWS'] {
+  animation: none;
+}
 .intro:where([data-phase-intro='SHARE']) {
   animation-name: paperReveal;
 }
@@ -101,7 +104,7 @@
   .intro {
     animation: none;
   }
-  .intro:not([data-phase-intro='SHARE']) {
+  .intro[data-phase-intro='TRADE'] {
     display: none;
   }
 }

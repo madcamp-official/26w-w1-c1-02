@@ -62,8 +62,13 @@ function ConnectedRoom({ session }: { session: Session }) {
     .map((p) => p.nickname)
   const phaseKey = playing ? playing.round + '-' + playing.phase : data?.status
   const previous = useRef({ phase: phaseKey, updated: dataUpdatedAt })
-  const [intro, setIntro] = useState<string>()
-  useEffect(() => {
+  const [transition, setTransition] = useState<{ phase: string; news: boolean }>()
+  const intro = transition?.phase
+  const news = playing?.result?.breakingNews
+  const hasNews = !!news
+  const star = spotlight(playing?.result?.profits ?? [])
+  const starSound = star && (star.profit > 0 ? 'stack' : 'withdraw')
+  useLayoutEffect(() => {
     const last = previous.current
     previous.current = { phase: phaseKey, updated: dataUpdatedAt }
     if (
@@ -79,26 +84,36 @@ function ConnectedRoom({ session }: { session: Session }) {
         playSound('crowd')
         return
       }
-      if (playing?.phase === 'SHARE' && matchMedia('(prefers-reduced-motion: reduce)').matches)
-        void playSound('shutter')
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+      const showNews = playing?.phase === 'RESULT' && hasNews
+      if ((playing?.phase === 'SHARE' || showNews) && reduced) void playSound('shutter')
       if (playing?.phase === 'TRADE') playSound('bell')
-      if (playing?.phase === 'RESULT') {
-        const star = spotlight(playing.result?.profits ?? [])
-        if (!star || matchMedia('(prefers-reduced-motion: reduce)').matches) return
-        playSound(star.profit > 0 ? 'stack' : 'withdraw')
-      }
-      setIntro(phaseKey)
+      if (playing?.phase === 'RESULT' && !showNews && (!starSound || reduced)) return
+      setTransition({ phase: phaseKey, news: showNews })
     }
-  }, [phaseKey, playing, dataUpdatedAt])
-  const introMs = playing?.phase === 'SHARE' ? (playing.roundSeconds === 120 ? 1800 : 1150) : 850
+  }, [phaseKey, playing?.phase, hasNews, starSound, dataUpdatedAt])
+
+  const fast = playing?.roundSeconds === 30
+  const introMs = playing?.phase === 'SHARE' ? (fast ? 1150 : 1800) : 850
+  const resultIntro = playing?.phase === 'RESULT' && intro === phaseKey
   useEffect(() => {
-    if (!intro || intro !== phaseKey) return
-    const id = window.setTimeout(
-      () => setIntro(undefined),
-      intro.endsWith('-RESULT') ? 1800 : introMs,
-    )
+    if (!transition || transition.phase !== phaseKey) return
+    // Keep the news and spotlight on separate timers so a state poll cannot replay either.
+    if (transition.news) {
+      const id = window.setTimeout(
+        () => {
+          const announce = starSound && !matchMedia('(prefers-reduced-motion: reduce)').matches
+          setTransition(announce ? { phase: transition.phase, news: false } : undefined)
+        },
+        fast ? 1450 : 2400,
+      )
+      return () => clearTimeout(id)
+    }
+    if (resultIntro && starSound) playSound(starSound)
+    const duration = resultIntro ? (fast && hasNews ? 1250 : 1800) : introMs
+    const id = window.setTimeout(() => setTransition(undefined), duration)
     return () => clearTimeout(id)
-  }, [intro, introMs, phaseKey])
+  }, [transition, phaseKey, fast, introMs, resultIntro, starSound, hasNews])
   const navigate = useNavigate()
   const path = '/rooms/' + session.code
   const location = useLocation()
@@ -203,9 +218,25 @@ function ConnectedRoom({ session }: { session: Session }) {
           )}
         </div>
       )}
-      {playing && intro === phaseKey && playing.phase === 'RESULT' && (
-        <Announcement state={playing} />
-      )}
+      {playing &&
+        resultIntro &&
+        (transition?.news && news ? (
+          <div data-phase-intro="NEWS" className={styles.intro} role="status">
+            <RoundPaper
+              round={playing.round}
+              roundSeconds={playing.roundSeconds}
+              roundTitle={[
+                playing.companies.find((c) => c.companyId === news.companyId)?.name,
+                news.text,
+              ]
+                .filter(Boolean)
+                .join(', ')}
+              breakingRate={news.changeRate}
+            />
+          </div>
+        ) : (
+          <Announcement state={playing} />
+        ))}
       {data && screen && (
         <main>
           {waiting ? (
@@ -240,7 +271,7 @@ function ConnectedRoom({ session }: { session: Session }) {
               session={session}
               locked={!!error || remaining === 0 || blocked}
             />
-          ) : playing?.phase === 'RESULT' ? (
+          ) : playing?.phase === 'RESULT' && !resultIntro ? (
             <RoundResult
               key={phaseKey}
               session={session}
