@@ -72,12 +72,20 @@ button:enabled:hover {
   filter: brightness(0.96);
 }
 
-/* Keep the header, table and action bar together on tall desktop displays. */
+/* Keep the header at the top and center the rest on tall desktop displays. */
 @media (min-width: 960px) and (min-height: 901px) {
-  body {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    align-content: center;
+  #root {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+  }
+  #root > header {
+    flex: none;
+    margin: clamp(0px, calc(100dvh - 900px), 24px) 0 auto;
+  }
+  #root::after {
+    content: '';
+    margin-top: auto;
   }
 }
 @media (max-width: 1240px) {
