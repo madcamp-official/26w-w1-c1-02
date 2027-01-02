@@ -25,6 +25,7 @@ after(async () => {
       code,
     ])
     for (const sql of [
+      `DELETE FROM round_prices WHERE round_id IN (SELECT id FROM rounds WHERE ${inGames})`,
       `DELETE FROM trades WHERE round_id IN (SELECT id FROM rounds WHERE ${inGames})`,
       `DELETE FROM holdings WHERE game_player_id IN
          (SELECT id FROM game_players WHERE ${inGames})`,
@@ -453,4 +454,160 @@ test('orders are refused outside the trade phase and after finishing', { skip },
   const { code, token, trade } = await startTrading()
   assert.equal((await post(`/${code}/ready`, { phase: 'TRADE' }, token)).status, 200)
   assert.equal((await trade(1, 'BUY', 1)).status, 409)
+})
+
+const endTrade = (code: string, token: string) => post(`/${code}/ready`, { phase: 'TRADE' }, token)
+
+test('after trading, prices move by the events and profits are shown', { skip }, async () => {
+  const { code, token, playerId, trade } = await startTrading()
+  await trade(3, 'BUY', 10)
+  const before = (await getState(code, token)).body
+  await endTrade(code, token)
+
+  const { body } = await getState(code, token)
+  assert.equal(body.phase, 'RESULT')
+  assert.ok(body.remainingSeconds > 15 && body.remainingSeconds <= 20)
+  assert.equal(body.result.events.length, 4)
+  assert.deepEqual(Object.keys(body.result.events[0]).sort(), [
+    'effects',
+    'isTrue',
+    'playerId',
+    'trueText',
+  ])
+  type Effect = { companyId: number; changeRate: number }
+  const effects: Effect[] = body.result.events.flatMap(
+    (event: { effects: Effect[] }) => event.effects,
+  )
+  for (const [i, company] of body.companies.entries()) {
+    const old = before.companies[i].price
+    const rate = effects
+      .filter((effect) => effect.companyId === company.companyId)
+      .reduce((sum, effect) => sum + effect.changeRate, 0)
+    // 한 명만 샀으므로 과열은 생기지 않는다.
+    assert.equal(company.price, Math.round((old * (100 + rate)) / 100))
+    assert.equal(company.changeAmount, company.price - old)
+    assert.equal(company.mood, null)
+    assert.deepEqual(company.history, [
+      { round: 0, price: old },
+      { round: 1, price: company.price },
+    ])
+  }
+  const profit = 10 * body.companies[2].changeAmount
+  assert.deepEqual(body.result.profits[0], { playerId, profit })
+  assert.equal(body.result.profits.length, 4)
+  assert.equal(body.me.totalAsset, 10000000 + profit)
+  assert.equal((await trade(3, 'SELL', 1)).status, 409)
+})
+
+test('the next round keeps stocks and trades at the new price', { skip }, async () => {
+  const { code, token, trade } = await startTrading()
+  await trade(3, 'BUY', 10)
+  await endTrade(code, token)
+  const result = (await getState(code, token)).body
+  await post(`/${code}/ready`, { phase: 'RESULT' }, token)
+
+  const next = (await getState(code, token)).body
+  assert.equal(next.round, 2)
+  assert.equal(next.phase, 'SHARE')
+  assert.equal(next.result, null)
+  assert.equal(next.me.tradeCount, 0)
+  assert.deepEqual(next.me.holdings, result.me.holdings)
+  assert.notEqual(next.myClue.true.text, result.myClue.true.text)
+
+  await post(`/${code}/rumor`, { isTrue: true }, token)
+  await post(`/${code}/ready`, { phase: 'CHECK' }, token)
+  const sold = (await trade(3, 'SELL', 10)).body
+  assert.equal(sold.cash, result.me.cash + 10 * result.companies[2].price)
+})
+
+test('six rounds lead to the final ranking and a new game', { skip }, async () => {
+  const host = await createRoom()
+  const { code, token } = host
+  const guest = (await post(`/${code}/players`, { nickname: '가' })).body
+  await start(code, token)
+  for (let round = 1; round <= 6; round++) {
+    for (const person of [host, guest]) {
+      await post(`/${code}/rumor`, { isTrue: false }, person.token)
+    }
+    for (const phase of ['CHECK', 'TRADE', 'RESULT']) {
+      if (phase === 'TRADE') {
+        const order = { companyId: 1, side: 'BUY', quantity: 5 }
+        for (const person of [host, guest]) await post(`/${code}/trades`, order, person.token)
+      }
+      for (const person of [host, guest]) await post(`/${code}/ready`, { phase }, person.token)
+    }
+  }
+
+  const { body } = await getState(code, token)
+  assert.equal(body.status, 'FINISHED')
+  assert.equal(body.round, null)
+  assert.equal(body.phase, null)
+  assert.equal(body.remainingSeconds, null)
+  assert.equal(body.myClue, null)
+  assert.equal(body.result, null)
+  assert.deepEqual(body.rumors, [])
+  assert.equal(body.companies[0].history.length, 7)
+  assert.ok(body.companies.every((company: { mood: string | null }) => company.mood === null))
+
+  type Rank = { rank: number; playerId: number; totalAsset: number; profitRate: number }
+  const ranking: Rank[] = body.ranking
+  const mine = ranking.find((row) => row.playerId === host.playerId)
+  const yours = ranking.find((row) => row.playerId === guest.playerId)
+  assert.equal(mine?.totalAsset, body.me.totalAsset)
+  // 똑같이 거래한 두 사람과, 거래하지 않은 봇 둘은 각각 같은 순위다. 누가 이길지는 사건에 달렸다.
+  assert.equal(mine?.rank, yours?.rank)
+  assert.deepEqual(
+    ranking.map((row) => row.rank),
+    [1, 1, 3, 3],
+  )
+  assert.ok(ranking[0].totalAsset > ranking[2].totalAsset)
+
+  assert.equal((await post(`/${code}/rumor`, { isTrue: true }, token)).status, 409)
+  assert.equal((await start(code, token)).status, 200)
+  const again = (await getState(code, token)).body
+  assert.equal(again.round, 1)
+  assert.equal(again.me.cash, 10000000)
+  assert.equal(again.companies[0].price, 54000)
+})
+
+test('two people buying together overheats the price', { skip }, async () => {
+  const host = await createRoom()
+  const { code, token } = host
+  const guest = (await post(`/${code}/players`, { nickname: '가' })).body
+  await start(code, token)
+  // 악재가 나오면 과열되지 않으므로, 이번 사건의 영향을 없앤다.
+  await pool.query(
+    `UPDATE event_effects JOIN events ON events.id = event_id
+     JOIN games ON games.id = game_id JOIN rooms ON rooms.id = room_id
+     SET change_rate = 0 WHERE code = ?`,
+    [code],
+  )
+  for (const person of [host, guest]) await post(`/${code}/rumor`, { isTrue: true }, person.token)
+  for (const person of [host, guest]) {
+    await post(`/${code}/ready`, { phase: 'CHECK' }, person.token)
+  }
+  const order = { companyId: 1, side: 'BUY', quantity: 50 }
+  for (const person of [host, guest]) await post(`/${code}/trades`, order, person.token)
+  for (const person of [host, guest]) await endTrade(code, person.token)
+  // 100주 × 54,000원 = 540만 원이 몰려 10.8% 오른다.
+  const [company] = (await getState(code, token)).body.companies
+  assert.equal(company.price, 59832)
+  assert.equal(company.changeRate, 10.8)
+  assert.equal(company.mood, 'HOT')
+})
+
+test('someone who joins after the game sees the room but has no assets', { skip }, async () => {
+  const { code, token } = await startTrading()
+  for (let i = 0; i < 40; i++) {
+    const { body } = await getState(code, token)
+    if (body.status === 'FINISHED') break
+    await endPhase(code)
+  }
+  const late = await post(`/${code}/players`, { nickname: '늦음' })
+  assert.equal(late.status, 201)
+  const { body } = await getState(code, late.body.token)
+  assert.equal(body.status, 'FINISHED')
+  assert.equal(body.me, null)
+  assert.equal(body.ranking.length, 4)
+  assert.equal(body.players.length, 5)
 })

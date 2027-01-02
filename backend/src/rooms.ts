@@ -113,6 +113,14 @@ async function addPlayer(
   return player.insertId
 }
 
+// 방금 접속했다고 표시한다.
+export async function markSeen(connection: PoolConnection, playerId: number) {
+  await connection.execute(
+    'UPDATE players SET last_seen_at = UTC_TIMESTAMP(), is_connected = TRUE WHERE id = ?',
+    [playerId],
+  )
+}
+
 // 방에 남은 사람 중 가장 먼저 들어온 사람이 방장이다.
 export async function assignHost(connection: PoolConnection, roomId: number) {
   const [rows] = await connection.execute<RowDataPacket[]>(
