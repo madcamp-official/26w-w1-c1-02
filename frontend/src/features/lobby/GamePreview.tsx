@@ -15,10 +15,6 @@ export function GamePreview() {
       aria-label="게임 미리보기. 진실과 거짓 중 하나를 공유하고 소문을 읽어 주식을 거래해요."
     >
       <div className={s.stage} aria-hidden="true">
-        <div className={s.top}>
-          <img src="/brand.svg" alt="" />
-          Stock Poker<small>↪ 나가기</small>
-        </div>
         <div className={s.bar}>
           1 / 6 라운드&emsp;│&emsp;<b>◷ 00:10</b>
           <small>
@@ -108,6 +104,7 @@ export function GamePreview() {
           주식 단톡방&emsp;4
           {rumors.map(([name, text]) => (
             <div key={name}>
+              <span>{name[0]}</span>
               {name}
               <p>{text}</p>
             </div>

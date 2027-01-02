@@ -4,27 +4,82 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 36px;
+  --gap: 36px;
+  gap: var(--gap);
   height: min(615px, 100%);
   margin: auto;
 }
 .card {
   --tone: var(--loss);
-  display: flex;
-  flex-direction: column;
   position: relative;
+  perspective: 1300px;
   width: 350px;
   height: 490px;
-  padding: 35px;
-  background: white;
+  --inset: 35px;
   color: #18252b;
   border-radius: 17px;
   cursor: pointer;
-  transition: transform 0.16s ease;
+  transition:
+    transform 0.16s ease,
+    translate 0.3s ease,
+    scale 0.3s ease,
+    opacity 0.2s ease;
 }
 .card:nth-child(2) {
   --tone: var(--gain);
   border-radius: 21px;
+}
+.faces,
+.front,
+.back {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.faces {
+  transform-style: preserve-3d;
+}
+.front,
+.back {
+  backface-visibility: hidden;
+}
+.front {
+  display: flex;
+  flex-direction: column;
+  padding: var(--inset);
+  background: white;
+}
+.back {
+  visibility: visible;
+  transform: rotateY(180deg);
+  background: url('./card-back.svg') center / contain no-repeat;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .choices[data-reveal='true'] .faces {
+    animation: turn 480ms ease-in-out 260ms backwards;
+    animation-play-state: var(--phase-play-state, running);
+  }
+  .choices[data-reveal='true'] .card {
+    animation: uncover 500ms step-end backwards;
+    animation-play-state: var(--phase-play-state, running);
+  }
+}
+@keyframes turn {
+  from {
+    transform: rotateY(180deg);
+  }
+  to {
+    transform: rotateY(0);
+  }
+}
+@keyframes uncover {
+  from {
+    visibility: hidden;
+  }
+  to {
+    visibility: visible;
+  }
 }
 .card input {
   position: absolute;
@@ -48,6 +103,24 @@
 }
 .choices:disabled .card {
   cursor: default;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .choices[data-played='true'] .card[data-selected='true'] {
+    --offset: calc(50% + var(--gap) / 2);
+    translate: var(--offset) -23%;
+    scale: 0.58;
+    z-index: 1;
+    transition:
+      translate 440ms cubic-bezier(0.2, 0.68, 0.25, 1),
+      scale 440ms ease-out;
+  }
+  .choices[data-played='true'] .card:nth-child(2)[data-selected='true'] {
+    translate: calc(-1 * var(--offset)) -23%;
+  }
+  .choices[data-played='true'] .card[data-selected='false'] {
+    opacity: 0;
+    translate: 0 18px;
+  }
 }
 @media (hover: hover) {
   .choices:enabled .card[data-selected='false']:hover {
@@ -128,7 +201,7 @@
   .card {
     height: 434px;
     width: 310px;
-    padding: 28px;
+    --inset: 28px;
   }
   .title {
     margin-top: 16px;

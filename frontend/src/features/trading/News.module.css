@@ -1,6 +1,4 @@
 .news {
-  border-radius: 22px;
-  background: white;
   padding: 26px;
   display: grid;
   grid-template-rows: auto auto 1fr auto;
@@ -10,13 +8,6 @@
 .news h2 {
   margin: 0;
   font: 700 22px/32px var(--font);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-.news h2 small {
-  font: 400 14px/20px var(--font);
-  color: #535c69;
 }
 .news section {
   border-bottom: 1px solid #dee3e8;

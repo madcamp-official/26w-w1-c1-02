@@ -7,10 +7,17 @@ type Props = {
   choice: boolean | null
   onSelect: (value: boolean) => void
   locked: boolean
+  played: boolean
 }
-export function Choices({ clue, choice, onSelect, locked }: Props) {
+export function Choices({ clue, choice, onSelect, locked, played }: Props) {
   return (
-    <fieldset className={s.choices} disabled={locked} aria-label="공유할 정보">
+    <fieldset
+      className={s.choices}
+      data-reveal={clue.sharedIsTrue === null}
+      data-played={played}
+      disabled={locked}
+      aria-label="공유할 정보"
+    >
       {[true, false].map((truth) => {
         const card = clue[truth ? 'true' : 'false']
         const selected = truth === choice
@@ -18,33 +25,38 @@ export function Choices({ clue, choice, onSelect, locked }: Props) {
         const number = card.title.match(/^[\d,.]+/)
         return (
           <label key={label} className={s.card} data-selected={selected}>
-            <input
-              type="radio"
-              name="clue"
-              aria-label={label}
-              checked={selected}
-              onChange={() => onSelect(truth)}
-            />
-            <span className={s.head}>
-              {label}
-              <span>
-                {selected && '선택됨'}
-                <i aria-hidden="true">{selected && '✓'}</i>
+            <span className={s.faces}>
+              <span className={s.back} aria-hidden="true" />
+              <span className={s.front}>
+                <input
+                  type="radio"
+                  name="clue"
+                  aria-label={label}
+                  checked={selected}
+                  onChange={() => onSelect(truth)}
+                />
+                <span className={s.head}>
+                  {label}
+                  <span>
+                    {selected && '선택됨'}
+                    <i aria-hidden="true">{selected && '✓'}</i>
+                  </span>
+                </span>
+                <span className={s.title}>
+                  {number ? (
+                    <>
+                      <b>{number[0]}</b>
+                      {card.title.slice(number[0].length)}
+                    </>
+                  ) : (
+                    card.title
+                  )}
+                </span>
+                <span className={s.subtitle}>{card.subtitle}</span>
+                <span className={s.body}>
+                  <Emphasis text={card.text} />
+                </span>
               </span>
-            </span>
-            <span className={s.title}>
-              {number ? (
-                <>
-                  <b>{number[0]}</b>
-                  {card.title.slice(number[0].length)}
-                </>
-              ) : (
-                card.title
-              )}
-            </span>
-            <span className={s.subtitle}>{card.subtitle}</span>
-            <span className={s.body}>
-              <Emphasis text={card.text} />
             </span>
           </label>
         )

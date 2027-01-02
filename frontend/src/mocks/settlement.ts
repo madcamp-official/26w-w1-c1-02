@@ -1,6 +1,7 @@
+import { getRoundTitle } from '../game/roundTitle'
 import type { Company, Portfolio } from '../game/market'
 import type { Rank, ReviewRound, Result } from '../game/results'
-import { cards, stories, effects } from './scenarios'
+import { cards, explanations, effects } from './scenarios'
 import { execute, companies } from './market'
 
 export function newMatch() {
@@ -69,7 +70,8 @@ export function settle(match: Match, players: Participant[]) {
     stock.history.push({ round, price })
     return { companyId, price, basePrice, correctionRate }
   })
-  const [title, explanation] = stories[round - 1]
+  const title = getRoundTitle(round)
+  const explanation = explanations[round - 1]
   rounds.push({ round, title, explanation, events, prices })
   match.result = {
     profits: players.map((p, i) => ({

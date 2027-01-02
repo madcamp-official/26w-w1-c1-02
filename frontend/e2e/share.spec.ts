@@ -38,6 +38,11 @@ test('두 참가자의 단서 비공개와 거짓 공유, 확인 완료 후 동�
   expect((await posted).postDataJSON()).toEqual({ isTrue: false })
   await expect(lie).toBeDisabled()
   await expect(lie).toBeChecked()
+  const played = page.locator('label[data-selected="true"]')
+  await expect(played).toHaveCSS('scale', '0.58')
+  const pos = (await played.boundingBox())!
+  expect(pos.x + pos.width / 2).toBeCloseTo(page.viewportSize()!.width / 2, 0)
+  await expect(page.locator('label[data-selected="false"]')).toHaveCSS('opacity', '0')
   await expect(page.getByRole('status')).toContainText('3 / 4명 완료')
   await expect(guest.getByRole('list')).toHaveCount(0)
   await guest.getByText('진실', { exact: true }).click()
@@ -65,7 +70,15 @@ test('빠른 모드에서 미제출 시 진실 자동 공유 후 시간 만료�
   await page.getByText('거짓', { exact: true }).click()
   await expect(page.getByRole('list')).toContainText('병원 8곳이', { timeout: 8000 })
   expect(posts).toBe(0)
+  const timer = page.getByRole('timer')
+  await expect(timer).toHaveText('00:06', { timeout: 7000 })
+  await expect(timer).toHaveCSS('color', 'rgb(181, 255, 218)')
+  await expect(timer).toHaveText('00:05')
+  await expect(timer).toHaveCSS('color', 'rgb(255, 133, 133)')
+  await expect(timer).toHaveText('00:03')
+  await expect(timer).toHaveCSS('color', 'rgb(255, 133, 133)')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('거래', { timeout: 13000 })
+  await expect(timer).toHaveCSS('color', 'rgb(181, 255, 218)')
 })
 test('연결 끊김 안내 및 같은 탭에서 최신 단계 복구', async ({ page, browser }) => {
   const guest = await browser.newPage()
@@ -83,3 +96,76 @@ test('연결 끊김 안내 및 같은 탭에서 최신 단계 복구', async ({ 
   await expect(page.getByText(/여우 님의 연결/)).toHaveCount(0)
   await guest.close()
 })
+
+test('정보 공유 안내 뒤 공통 뒷면에서 진실과 거짓 앞면으로 뒤집힌다', async ({ page }, info) => {
+  await create(page)
+  await page.getByRole('button', { name: '게임 시작' }).click()
+  const paper = page.locator('[data-phase-intro="SHARE"]')
+  await expect(paper).toContainText('폴라 개발 착수')
+  await expect(paper).toContainText('ROUND 01')
+  const sheet = paper.locator('div')
+  const transforms = await sheet.evaluate((el) => {
+    const effect = el.getAnimations()[0].effect as KeyframeEffect
+    return effect.getKeyframes().map((frame) => frame.transform)
+  })
+  expect(transforms[0]).toContain('rotate(-720deg)')
+  await page.screenshot({ path: info.outputPath('spinning.png') })
+  await expect(sheet).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)')
+  await page.screenshot({ path: info.outputPath('round-one.png') })
+  const choices = page.getByRole('group', { name: '공유할 정보' })
+  await expect(choices).toBeVisible()
+  const backs = choices.locator('label > span > span[aria-hidden=true]')
+  await expect(backs).toHaveCount(2)
+  for (const back of await backs.all())
+    await expect(back).toHaveCSS('background-image', /card-back/)
+  await page.locator('[data-phase-intro]').waitFor({ state: 'detached' })
+  await expect(choices.getByRole('radio')).toHaveCount(0)
+  await page.screenshot({ path: info.outputPath('backs.png') })
+  await expect(choices.getByRole('radio')).toHaveCount(2)
+  await choices.evaluate((el) =>
+    Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)),
+  )
+  await page.screenshot({ path: info.outputPath('faces.png') })
+  await page.getByText('진실', { exact: true }).click()
+  await expect(page.getByRole('radio', { name: '진실' })).toBeChecked()
+  const card = choices.locator('label[data-selected="true"]')
+  const before = (await card.boundingBox())!
+  await page.getByRole('button', { name: '진실 공유하기' }).click()
+  await expect
+    .poll(
+      async () => {
+        const rect = await card.boundingBox()
+        return rect && rect.y + rect.height / 2 < before.y + before.height / 2 - 50
+      },
+      { intervals: [25] },
+    )
+    .toBe(true)
+  await page.screenshot({ path: info.outputPath('throw.png') })
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('소문 확인')
+  expect(await page.locator('[data-phase-intro]').count()).toBe(0)
+  await expect(page.getByRole('list', { name: '공유된 소문' })).toBeVisible()
+})
+
+for (const roundTitle of [undefined, '새로운 공급 계약']) {
+  test('신문 제목 표시 · ' + (roundTitle ?? '3라운드 기본 제목'), async ({ page }, info) => {
+    await page.setViewportSize({ width: 1280, height: 720 })
+    await create(page)
+    await page.route('**/api/rooms/*/state', async (route) => {
+      const response = await route.fetch()
+      const json = await response.json()
+      if (json.phase === 'SHARE') Object.assign(json, { round: 3, roundTitle })
+      await route.fulfill({ response, json })
+    })
+    await page.getByRole('button', { name: '게임 시작' }).click()
+    const paper = page.locator('[data-phase-intro="SHARE"]')
+    await expect(paper).toContainText('ROUND 03')
+    const headline = paper.locator('strong')
+    await expect(headline).toHaveText(roundTitle ?? '안전 심사와 운임 협상')
+    expect(
+      await headline.evaluate(
+        (el) => el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth,
+      ),
+    ).toBe(true)
+    await page.screenshot({ path: info.outputPath('headline.png') })
+  })
+}

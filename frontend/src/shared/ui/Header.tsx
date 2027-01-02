@@ -1,5 +1,4 @@
 import exit from '../assets/exit.svg'
-import time from '../assets/time.svg'
 import styles from './Header.module.css'
 
 export function Header({ onExit, finished = false }: { onExit?: () => void; finished?: boolean }) {
@@ -40,8 +39,7 @@ export function StatusBar({
   return (
     <div className={styles.status} data-trading={trading}>
       <span className={styles.round}>{round} / 6 라운드</span>
-      <span role="timer" aria-label="남은 시간" className={styles.clock}>
-        <img src={time} alt="" />
+      <span role="timer" aria-label="남은 시간" className={styles.clock} data-urgent={seconds <= 5}>
         {clock}
       </span>
       {asset !== undefined && (

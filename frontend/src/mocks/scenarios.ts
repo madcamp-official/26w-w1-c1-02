@@ -2,13 +2,13 @@ import { clues } from './clues'
 import { companies } from './market'
 
 // Development scenarios only. Each row supplies a distinct private pair per seat.
-export const stories = [
-  ['첫 시험기', '참여 8곳 + 취소 2곳 = 10곳'],
-  ['냉장 운송', '냉장 운송 인증이 끝나면서 배송 경로가 바뀌었어요.'],
-  ['긴급 점검', '부품 결함이 발견돼 대체 기종의 주문이 늘었어요.'],
-  ['수출 계약', '해외 인증이 통과되면서 수출 물량이 늘었어요.'],
-  ['항로 폐쇄', '해안 항로가 막혀 내륙 운송 비용이 올랐어요.'],
-  ['최종 승인', '신약 판매 승인과 함께 운송 계약이 확정됐어요.'],
+export const explanations = [
+  '참여 8곳 + 취소 2곳 = 10곳',
+  '냉장 운송 인증이 끝나면서 배송 경로가 바뀌었어요.',
+  '부품 결함이 발견돼 대체 기종의 주문이 늘었어요.',
+  '해외 인증이 통과되면서 수출 물량이 늘었어요.',
+  '해안 항로가 막혀 내륙 운송 비용이 올랐어요.',
+  '신약 판매 승인과 함께 운송 계약이 확정됐어요.',
 ]
 const pairs = [
   [

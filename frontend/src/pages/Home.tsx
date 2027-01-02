@@ -46,9 +46,9 @@ export function Home() {
         <div className={styles.intro}>
           <h1>속이고, 읽고, 투자하세요</h1>
           <p>
-            6라운드 뒤 총자산이
+            6라운드 동안
             <br />
-            가장 많으면 이겨요.
+            가장 많은 자산을 모아보세요!
           </p>
         </div>
         <div className={styles.panels}>

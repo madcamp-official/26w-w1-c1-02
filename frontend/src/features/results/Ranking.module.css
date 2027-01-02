@@ -24,10 +24,61 @@
   inset: -76px 0 0;
 }
 .rays {
-  background:
-    repeating-conic-gradient(from 4deg at 50% 68%, #ffda521a 0deg 8deg, transparent 8deg 16deg),
-    radial-gradient(ellipse at 50% 65%, #ffda523d, transparent 65%);
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 65%, #ffda523d, transparent 65%);
   mask-image: radial-gradient(ellipse at 50% 60%, black, transparent 73%);
+}
+.rays::before {
+  content: '';
+  position: absolute;
+  width: 120%;
+  aspect-ratio: 1;
+  left: 50%;
+  top: 68%;
+  translate: -50% -50%;
+  background: repeating-conic-gradient(from 4deg, #ffda5221 0deg 8deg, transparent 8deg 16deg);
+}
+.confetti {
+  overflow: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rays::before {
+    animation: spin 32s linear infinite;
+  }
+  .confetti i {
+    animation:
+      toss var(--flight) var(--delay) both,
+      flutter var(--flight) linear var(--delay) both;
+  }
+}
+@keyframes spin {
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes toss {
+  0% {
+    translate: 0 340px;
+    animation-timing-function: cubic-bezier(0.12, 0.62, 0.4, 1);
+  }
+  31% {
+    translate: 0 0;
+    animation-timing-function: cubic-bezier(0.47, 0, 0.76, 0.65);
+  }
+  100% {
+    translate: 0 350px;
+  }
+}
+@keyframes flutter {
+  0% {
+    transform: translateX(var(--drift)) rotate(0) rotateX(0);
+  }
+  45% {
+    transform: translateX(0) rotate(calc(var(--turn) * 0.45)) rotateX(330deg);
+  }
+  100% {
+    transform: translateX(calc(var(--drift) * -0.6)) rotate(var(--turn)) rotateX(800deg);
+  }
 }
 .confetti i {
   position: absolute;
@@ -160,9 +211,6 @@
   color: white;
   background: #161a21;
   width: 164px;
-}
-.summary button span {
-  font-size: 23px;
 }
 .final footer {
   margin-right: max(-86px, calc((1020px - 86vw) / 2));

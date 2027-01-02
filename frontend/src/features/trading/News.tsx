@@ -15,9 +15,7 @@ export function News({ state }: { state: Playing }) {
           <Emphasis text={state.myClue.true.text} />
         </p>
       </section>
-      <h2>
-        소문 요약 <small>{others.length}건</small>
-      </h2>
+      <h2>소문 요약</h2>
       <div className={s.summaries}>
         {others.map((r) => (
           <article key={r.playerId}>

@@ -17,26 +17,27 @@ export function Chat({ state }: { state: Playing }) {
         </svg>
         소문 단톡방 <small>{state.rumors.length}</small>
       </div>
-      <ol tabIndex={0} aria-label="공유된 소문">
-        {state.rumors.map((rumor) => {
+      <ol
+        className={state.phase === 'CHECK' ? s.arriving : undefined}
+        tabIndex={0}
+        aria-label="공유된 소문"
+      >
+        {state.rumors.map((rumor, index) => {
           const mine = rumor.playerId === state.me.playerId
           const name =
             state.players.find((p) => p.playerId === rumor.playerId)?.nickname ?? '참가자'
           return (
-            <li key={rumor.playerId} data-mine={mine}>
-              {!mine && <span aria-hidden="true">{Array.from(name)[0]}</span>}
+            <li
+              style={{ animationDelay: index * 140 + 'ms' }}
+              key={rumor.playerId}
+              data-mine={mine}
+            >
+              <span aria-hidden="true">{Array.from(name)[0]}</span>
               <b>
                 {name}
                 {mine ? ' (나)' : ''}
               </b>
-              <p
-                style={{
-                  maxWidth: Math.max(
-                    290,
-                    Math.min(460, rumor.text.replaceAll('**', '').length * 8 + 62),
-                  ),
-                }}
-              >
+              <p>
                 <Emphasis text={rumor.text} />
               </p>
             </li>

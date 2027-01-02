@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { signed, won } from '../../game/market'
 import { percent, spotlight } from '../../game/results'
@@ -7,29 +8,101 @@ import { errorMessage } from '../lobby/api'
 import { Events } from './Events'
 import { tone } from './tone'
 import s from './Results.module.css'
+import banknotes from './banknotes.svg'
+import coins from './coins.svg'
 
+// Back, middle and front piles on each side, in the original SVG paint order.
+const piles = [5, 4, 1, 6, 3, 2]
+function Money({ gain }: { gain: boolean }) {
+  return (
+    <div className={s.money} aria-hidden="true">
+      {!gain && <img src={coins} alt="" />}
+      <svg viewBox="0 0 1440 900" fill="none">
+        {piles.map((count, pile) => (
+          <g key={pile}>
+            <use className={s.shadow} href={banknotes + '#shadow-' + pile} />
+            {Array.from({ length: count }, (_, layer) => {
+              const step = gain ? layer : count - 1 - layer
+              const delay = (pile % 3) * 68 + (pile < 3 ? 0 : 42) + step * 104
+              return (
+                <use
+                  key={layer}
+                  href={banknotes + '#bundle-' + pile + '-' + layer}
+                  style={{ animationDelay: delay + 'ms' }}
+                />
+              )
+            })}
+          </g>
+        ))}
+      </svg>
+    </div>
+  )
+}
+
+const currency = new Intl.NumberFormat('ko-KR')
+function Counter({ profit }: { profit: number }) {
+  const counter = useRef<HTMLSpanElement>(null)
+  useLayoutEffect(() => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const node = counter.current!
+    const start = performance.now()
+    let frame: number
+    function tick(now: number) {
+      const t = Math.min(1, Math.max(0, (now - start) / 950))
+      const value = Math.round(Math.abs(profit) * (1 - (1 - t) ** 3))
+      node.textContent = (value === 0 ? '' : profit > 0 ? '+' : '−') + currency.format(value) + '원'
+      if (t < 1) frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(frame)
+  }, [profit])
+  return (
+    <span ref={counter} aria-hidden="true">
+      0원
+    </span>
+  )
+}
+
+// Preserve the Figma sizes unless the actual glyphs reach the artwork.
+function AnnouncementText({ name, profit }: { name: string; profit: number }) {
+  const amount = signed(profit).replace('-', '−')
+  const ref = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const box = ref.current!
+    const fit = () => {
+      for (const line of box.querySelectorAll('b, strong')) {
+        const text = line as HTMLElement
+        text.style.removeProperty('font-size')
+        if (text.offsetWidth > box.clientWidth) {
+          const size = parseFloat(getComputedStyle(text).fontSize)
+          text.style.fontSize = (size * box.clientWidth) / text.offsetWidth + 'px'
+        }
+      }
+    }
+    fit()
+    const observer = new ResizeObserver(fit)
+    observer.observe(box)
+    return () => observer.disconnect()
+  }, [name, amount])
+  return (
+    <div className={s.callout} ref={ref}>
+      <b>{name}</b>
+      <strong>
+        <span className={s.measure}>{amount}</span>
+        <Counter profit={profit} />
+      </strong>
+    </div>
+  )
+}
 export function Announcement({ state }: { state: Playing }) {
   const star = spotlight(state.result?.profits ?? [])
   if (!star) return null
   const name = state.players.find((p) => p.playerId === star.playerId)?.nickname
-  const count = star.profit > 0 ? [5, 9, 3] : [1, 2]
+
   return (
-    <div data-phase-intro="" className={s.announcement} role="status">
-      {[0, 1].map((side) => (
-        <div className={s.stacks} key={side} aria-hidden="true">
-          {count.map((n) => (
-            <div key={n}>
-              {Array.from({ length: n }, (_, i) => (
-                <i key={i} />
-              ))}
-            </div>
-          ))}
-        </div>
-      ))}
-      <div>
-        <b>{name}</b>
-        <strong>{signed(star.profit)}</strong>
-      </div>
+    <div data-phase-intro="" className={s.announcement} data-gain={star.profit > 0} role="status">
+      <Money gain={star.profit > 0} />
+      <AnnouncementText name={name ?? '참가자'} profit={star.profit} />
     </div>
   )
 }

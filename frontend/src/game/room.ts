@@ -31,6 +31,7 @@ export type Playing = Base & {
   status: 'PLAYING'
   phase: Phase
   round: number
+  roundTitle?: string | null
   remainingSeconds: number
   companies: Company[]
   me: Me & Portfolio & { isReady: boolean }

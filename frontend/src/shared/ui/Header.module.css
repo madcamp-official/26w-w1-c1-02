@@ -54,6 +54,19 @@
 .clock {
   gap: 7px;
 }
+.clock::before {
+  content: '';
+  width: 20px;
+  height: 20px;
+  mask: url('../assets/time.svg') center / contain no-repeat;
+  background: var(--white);
+}
+.clock[data-urgent='true'] {
+  color: #ff8585;
+}
+.clock[data-urgent='true']::before {
+  background: currentColor;
+}
 .assets {
   margin-left: auto;
   gap: 16px;

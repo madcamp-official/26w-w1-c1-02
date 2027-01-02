@@ -1,7 +1,9 @@
+import { RoundPaper } from '../features/share/RoundPaper'
 import { Ranking } from '../features/results/Ranking'
 import { RoundResult, Announcement } from '../features/results/RoundResult'
 import { Review } from '../features/results/Review'
 import { Trading } from '../features/trading/Trading'
+import openingBell from '../features/trading/opening-bell.svg'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -14,7 +16,7 @@ import {
   useParams,
 } from 'react-router'
 import type { RoomSession } from '../app/SessionRoot'
-import { roomQuery, screens, type Session } from '../game/room'
+import { roomQuery, type Playing, type Session } from '../game/room'
 import { ApiError } from '../shared/api/request'
 import { Header, StatusBar } from '../shared/ui/Header'
 import { WaitingRoom } from '../features/lobby/WaitingRoom'
@@ -40,7 +42,16 @@ function ConnectedRoom({ session }: { session: Session }) {
   const query = roomQuery(session)
   const client = useQueryClient()
   const { data, error, dataUpdatedAt } = useQuery(query)
-  const playing = data?.status === 'PLAYING' ? data : undefined
+  const live = data?.status === 'PLAYING' ? data : undefined
+  // The last share can advance the server immediately. Finish the throw locally
+  // without delaying the request or interrupting room polling.
+  const [throwing, setThrowing] = useState<Playing>()
+  useEffect(() => {
+    if (!throwing) return
+    const id = window.setTimeout(() => setThrowing(undefined), 480)
+    return () => clearTimeout(id)
+  }, [throwing])
+  const playing = live?.phase === 'CHECK' && throwing?.round === live.round ? throwing : live
   const remaining = useRoomClock(playing?.remainingSeconds ?? 0, dataUpdatedAt)
   const missing = playing?.players
     .filter((p) => !p.isConnected && !p.hasLeft && !p.isBot)
@@ -53,18 +64,23 @@ function ConnectedRoom({ session }: { session: Session }) {
     previous.current = { phase: phaseKey, updated: dataUpdatedAt }
     if (
       phaseKey &&
+      playing?.phase !== 'CHECK' &&
       phaseKey !== last.phase &&
       last.updated &&
       dataUpdatedAt - last.updated < 3000 &&
       document.visibilityState === 'visible'
     )
       setIntro(phaseKey)
-  }, [phaseKey, dataUpdatedAt])
+  }, [phaseKey, playing?.phase, dataUpdatedAt])
+  const introMs = playing?.phase === 'SHARE' && playing.roundSeconds === 120 ? 1500 : 850
   useEffect(() => {
     if (!intro) return
-    const id = window.setTimeout(() => setIntro(undefined), 850)
+    const id = window.setTimeout(
+      () => setIntro(undefined),
+      intro.endsWith('-RESULT') ? 1800 : introMs,
+    )
     return () => clearTimeout(id)
-  }, [intro])
+  }, [intro, introMs])
   const navigate = useNavigate()
   const path = '/rooms/' + session.code
   const location = useLocation()
@@ -140,9 +156,21 @@ function ConnectedRoom({ session }: { session: Session }) {
           {missing.join(', ')} 님의 연결이 끊겼어요.
         </p>
       )}
-      {playing && intro === phaseKey && playing.phase !== 'RESULT' && (
-        <div data-phase-intro="" className={styles.intro} aria-hidden="true">
-          {screens[playing.phase]}
+      {intro === phaseKey && (playing?.phase === 'SHARE' || playing?.phase === 'TRADE') && (
+        <div
+          data-phase-intro={playing.phase}
+          className={styles.intro}
+          style={{ animationDuration: introMs + 'ms' }}
+          aria-hidden={playing.phase !== 'SHARE'}
+        >
+          {playing.phase === 'SHARE' ? (
+            <RoundPaper round={playing.round} roundTitle={playing.roundTitle} />
+          ) : (
+            <div className={styles.opening}>
+              <img src={openingBell} alt="" width="240" height="180" />
+              정규장 개장
+            </div>
+          )}
         </div>
       )}
       {playing && intro === phaseKey && playing.phase === 'RESULT' && (
@@ -165,6 +193,9 @@ function ConnectedRoom({ session }: { session: Session }) {
           ) : playing && (playing.phase === 'SHARE' || playing.phase === 'CHECK') ? (
             <Phase
               key={phaseKey}
+              onThrow={() => {
+                if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setThrowing(playing)
+              }}
               session={session}
               state={playing}
               locked={!!error || remaining === 0 || blocked}

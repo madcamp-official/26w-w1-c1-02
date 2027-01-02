@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, type CSSProperties } from 'react'
 import { quote, won } from '../../game/market'
 import { percent } from '../../game/results'
 import type { Finished } from '../../game/room'
@@ -49,11 +49,17 @@ export function Ranking({
           {Array.from({ length: 40 }, (_, i) => (
             <i
               key={i}
-              style={{
-                left: (i % 2 ? 70 : 1) + ((i * 17) % 29) + '%',
-                top: 13 + ((i * 31) % 80) + '%',
-                transform: 'rotate(' + i * 43 + 'deg)',
-              }}
+              style={
+                {
+                  left: (i % 2 ? 70 : 1) + ((i * 17) % 29) + '%',
+                  top: 13 + ((i * 31) % 76) + '%',
+                  '--drift': ((i * 67) % 210) - 105 + 'px',
+                  '--turn': (i % 2 ? 1 : -1) * (440 + ((i * 47) % 620)) + 'deg',
+                  '--flight': 1600 + ((i * 107) % 1100) + 'ms',
+                  '--delay': ((i * 73) % 320) + 'ms',
+                  transform: 'rotate(' + i * 43 + 'deg)',
+                } as CSSProperties
+              }
             />
           ))}
         </div>
@@ -117,7 +123,20 @@ export function Ranking({
             종목별 차트
           </button>
           <button onClick={review}>
-            <span aria-hidden="true">↶</span>이번 판 돌아보기
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.9"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M3.06 11a9 9 0 1 1 2.02 6.75M3 5v6h6M12 7v5l3 2" />
+            </svg>
+            이번 판 돌아보기
           </button>
         </div>
       </div>

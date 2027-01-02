@@ -14,6 +14,7 @@ async function trade(page: Page) {
 
 test('한빛드론 반복 주문과 체결 영수증, 매도 기준, 소문 전체 보기', async ({ page }) => {
   await trade(page)
+  await expect(page.getByRole('heading', { name: '소문 요약', exact: true })).toBeVisible()
   const size = page.getByLabel('주문 수량')
   const btn = (name: string) => page.getByRole('button', { name, exact: true })
   await expect(page.getByRole('img', { name: '과열' })).toBeVisible()

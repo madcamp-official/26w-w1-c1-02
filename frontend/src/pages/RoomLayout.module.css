@@ -49,7 +49,33 @@
   place-items: center;
   font: var(--number);
   letter-spacing: -1px;
-  animation: reveal 0.85s both;
+  animation: reveal both;
+}
+.opening {
+  display: grid;
+  justify-items: center;
+  gap: 21px;
+  padding-bottom: 41px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .opening img {
+    transform-origin: 50% 20%;
+    animation: ring 580ms ease-in-out;
+  }
+}
+@keyframes ring {
+  20% {
+    transform: rotate(-26deg);
+  }
+  43% {
+    transform: rotate(7deg);
+  }
+  67% {
+    transform: rotate(-12deg);
+  }
+  85% {
+    transform: rotate(3deg);
+  }
 }
 @keyframes reveal {
   0%,
@@ -62,6 +88,13 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .intro {
+    animation: none;
+  }
+  .intro:not([data-phase-intro='SHARE']) {
     display: none;
   }
+}
+
+.intro + main {
+  --phase-play-state: paused;
 }

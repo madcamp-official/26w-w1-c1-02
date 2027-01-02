@@ -11,16 +11,21 @@ export function Phase({
   state,
   session,
   locked,
+  onThrow,
 }: {
   state: Playing
   session: Session
   locked: boolean
+  onThrow: () => void
 }) {
   const [draft, setDraft] = useState<boolean | null>(null)
   const client = useQueryClient()
   const share = state.phase === 'SHARE'
   const choice = state.myClue.sharedIsTrue ?? draft
   const mutation = useMutation({
+    onMutate: () => {
+      if (share) onThrow()
+    },
     mutationFn: (value: boolean | null) =>
       request('rooms/' + session.code + (share ? '/rumor' : '/ready'), {
         method: 'POST',
@@ -44,7 +49,13 @@ export function Phase({
       <h1 className={s.sr}>{screens[state.phase]}</h1>
       <div className={s.body}>
         {share ? (
-          <Choices clue={state.myClue} choice={choice} locked={disabled} onSelect={setDraft} />
+          <Choices
+            played={done || mutation.isPending}
+            clue={state.myClue}
+            choice={choice}
+            locked={disabled}
+            onSelect={setDraft}
+          />
         ) : (
           <Chat state={state} />
         )}

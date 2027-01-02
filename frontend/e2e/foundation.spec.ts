@@ -47,9 +47,28 @@ for (const [width, height] of [
       expect(page.url()).toBe(url)
       if (value === 'CHECK') {
         await expect(page.locator('[data-phase-intro]')).toHaveCount(0)
+        const bubbles = page.getByRole('listitem')
+        await expect(bubbles).toHaveCount(4)
+        expect(
+          await bubbles.evaluateAll((items) =>
+            items.map((i) => getComputedStyle(i).animationDelay),
+          ),
+        ).toEqual(['0s', '0.14s', '0.28s', '0.42s'])
+        await expect(bubbles.last()).toHaveCSS('opacity', '1')
+        await expect(bubbles.locator(':scope > span')).toHaveCount(4)
+        const mine = bubbles.filter({ hasText: '지민 (나)' })
+        await expect(mine.locator(':scope > span')).toHaveText('지')
+        const widths = await bubbles
+          .locator('p')
+          .evaluateAll((items) => items.map((item) => item.getBoundingClientRect().width))
+        expect(widths).toEqual([430, 430, 430, 430])
         await capture('check')
       }
       if (value === 'TRADE') {
+        const opening = page.locator('[data-phase-intro="TRADE"]')
+        await expect(opening).toHaveText('정규장 개장')
+        await expect(opening.locator('img')).toHaveJSProperty('naturalWidth', 240)
+        await capture('market-open')
         await expect(page.locator('[data-phase-intro]')).toHaveCount(0)
         await page.keyboard.press('Shift+d')
         await capture('trade')
@@ -61,10 +80,40 @@ for (const [width, height] of [
         await capture('fill')
         await page.keyboard.press('Shift+d')
       }
-      if (value === 'RESULT') await expect(page.getByText('10,182,400원')).toBeVisible()
+      if (value === 'RESULT') {
+        await expect(page.getByText('10,182,400원')).toBeVisible()
+        const table = page.getByRole('region', { name: '발언 대조' })
+        const rows = table.getByRole('article')
+        await expect(rows).toHaveCount(4)
+        const heights = await rows.evaluateAll((items) =>
+          items.map((row) => row.getBoundingClientRect().height),
+        )
+        expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(1)
+        const last = (await rows.last().boundingBox())!
+        const panel = (await table.boundingBox())!
+        expect(Math.abs(last.y + last.height - panel.y - panel.height)).toBeLessThan(1)
+      }
       if (value === 'RESULT' || value === 'FINISHED') {
         await page.keyboard.press('Shift+d')
         await expect(page.locator('[data-phase-intro]')).toHaveCount(0)
+        if (value === 'FINISHED') {
+          const pieces = page.locator('main i')
+          await expect(pieces).toHaveCount(40)
+          await expect
+            .poll(() =>
+              pieces.evaluateAll(
+                (items) => items.filter((item) => item.getBoundingClientRect().bottom < 260).length,
+              ),
+            )
+            .toBeGreaterThan(10)
+          expect(
+            await page.evaluate(() =>
+              document
+                .getAnimations()
+                .some((animation) => animation.effect?.getTiming().iterations === Infinity),
+            ),
+          ).toBe(true)
+        }
         await capture(value === 'RESULT' ? 'result' : 'ranking')
         if (value === 'FINISHED') {
           await expect(page.getByRole('timer')).toHaveCount(0)
