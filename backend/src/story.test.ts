@@ -27,6 +27,11 @@ test('every possible story has complete cards and positive prices', () => {
       assert.equal(round.events.length, 4)
       for (const event of round.events) {
         assert.notEqual(event.true.text, event.false.text)
+        for (const card of [event.true, event.false]) {
+          for (const name of COMPANIES) {
+            assert.equal(card.summary.includes(name), card.text.includes(name), card.summary)
+          }
+        }
         for (const text of [...Object.values(event.true), ...Object.values(event.false)]) {
           assert.ok(text && !/[{}]/.test(text), text)
           assert.equal(text.split('**').length % 2, 1, text)

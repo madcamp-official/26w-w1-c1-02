@@ -16,6 +16,11 @@ async function trade(page: Page) {
 test('한빛드론 반복 주문과 체결 영수증, 매도 기준, 소문 전체 보기', async ({ page }) => {
   await trade(page)
   await expect(page.getByRole('heading', { name: '소문 요약', exact: true })).toBeVisible()
+  await expect(page.locator('aside article p')).toHaveText([
+    /온누리제약.*한빛드론·태산드론/,
+    /하늘배송.*(태산드론 대신 한빛드론|한빛드론 대신 태산드론)/,
+    /한빛드론.*하늘배송.*태산드론/,
+  ])
   const size = page.getByLabel('주문 수량')
   const btn = (name: string) => page.getByRole('button', { name, exact: true })
   await expect(page.getByRole('img', { name: '과열' })).toHaveCount(0)
