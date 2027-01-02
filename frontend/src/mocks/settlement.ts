@@ -1,3 +1,4 @@
+import { applyRate, nextCorrection } from '../../../backend/src/correction'
 import { getRoundTitle } from '../game/roundTitle'
 import type { Company, Portfolio } from '../game/market'
 import type { Rank, ReviewRound, Result } from '../game/results'
@@ -8,6 +9,8 @@ import { execute, companies } from './market'
 export function newMatch() {
   return {
     round: 1,
+    corrections: companies.map(() => ({ rate: 0, streak: 0 })),
+    positions: new Map<number, number[]>(),
     stocks: structuredClone(companies),
     rounds: [] as ReviewRound[],
     result: null as Result | null,
@@ -67,18 +70,38 @@ export function settle(match: Match, players: Participant[]) {
       effects: effects(round, i),
     }
   })
+  // 라운드 내 체결가는 고정이므로 보유량 차이로 순매수액을 계산한다.
+  const positions = new Map(
+    players.map(({ playerId, account }) => [
+      playerId,
+      stocks.map(
+        (stock) => account.holdings.find((h) => h.companyId === stock.companyId)?.quantity ?? 0,
+      ),
+    ]),
+  )
   const prices = stocks.map((stock, i) => {
     const { companyId, price: previous } = stock
     const delta = events
       .flatMap((e) => e.effects)
       .filter((e) => e.companyId === companyId)
       .reduce((n, e) => n + e.changeRate, 0)
-    const basePrice = Math.round(
-      (rounds.at(-1)?.prices[i].basePrice ?? previous) * (1 + delta / 100),
+    const basePrice = applyRate(rounds.at(-1)?.prices[i].basePrice ?? previous, delta)
+    const net = Array.from(
+      positions,
+      ([id, quantities]) => (quantities[i] - (match.positions.get(id)?.[i] ?? 0)) * previous,
     )
-    // Illustrative adjustments until the backend defines the supply and demand model.
-    const correctionRate = round === 6 ? 0 : [0, 3, -3, 0][(round + i) % 4]
-    const price = Math.round(basePrice * (1 + correctionRate / 100))
+    match.corrections[i] =
+      round === 6
+        ? { rate: 0, streak: 0 }
+        : nextCorrection(match.corrections[i], {
+            newsRate: delta,
+            netAmount: net.reduce((sum, amount) => sum + amount, 0),
+            buyers: net.filter((amount) => amount > 0).length,
+            sellers: net.filter((amount) => amount < 0).length,
+            holders: Array.from(positions.values()).filter((q) => q[i] > 0).length,
+          })
+    const correctionRate = match.corrections[i].rate
+    const price = applyRate(basePrice, correctionRate)
     stock.changeAmount = price - previous
     stock.changeRate = (stock.changeAmount / previous) * 100
     stock.price = price
@@ -86,6 +109,7 @@ export function settle(match: Match, players: Participant[]) {
     stock.history.push({ round, price })
     return { companyId, price, basePrice, correctionRate }
   })
+  match.positions = positions
   const title = getRoundTitle(round)
   const explanation = explanations[round - 1]
   rounds.push({ round, title, explanation, events, prices })

@@ -67,7 +67,7 @@ function Trade() {
       <div className={s.panel}>
         <div className={s.market}>
           <div className={s.tickers}>
-            {['한빛드론', '태산드론 🧊', '온누리제약 🔥', '하늘배송'].map((name, i) => (
+            {['한빛드론', '태산드론', '온누리제약', '하늘배송'].map((name, i) => (
               <div key={name}>
                 {name}
                 <b>{['54,000', '32,000', '76,000', '21,800'][i]}원</b>
