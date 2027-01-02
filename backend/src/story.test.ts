@@ -4,7 +4,7 @@ import { COMPANIES, makeStory } from './story.ts'
 
 test('round 1 matches the example in the API document', () => {
   const [round] = makeStory(() => 0)
-  assert.equal(round.title, '첫 시험기')
+  assert.equal(round.title, '온누리제약, 신약 ‘폴라’ 개발 착수!')
   assert.equal(round.explanation, '참여 8곳 + 취소 2곳 = 10곳')
   assert.equal(
     round.events[2].true.text,

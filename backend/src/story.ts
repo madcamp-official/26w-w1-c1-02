@@ -14,7 +14,7 @@ type Fact = { events: [Event, Event]; explanation?: [string, string] }
 
 const chapters: { title: string; facts: [Fact, Fact] }[] = [
   {
-    title: '첫 시험기',
+    title: '온누리제약, 신약 ‘폴라’ 개발 착수!',
     facts: [
       {
         events: [
@@ -92,7 +92,7 @@ const chapters: { title: string; facts: [Fact, Fact] }[] = [
     ],
   },
   {
-    title: '폭풍 속 첫 비행',
+    title: '하늘배송, 폭풍 속 첫 드론 시험 비행에 나선다!',
     facts: [
       {
         events: [
@@ -170,7 +170,7 @@ const chapters: { title: string; facts: [Fact, Fact] }[] = [
     ],
   },
   {
-    title: '안전 심사와 비용 협상',
+    title: '드론 안전 심사 시작… 폴라 운임 협상도 본격화',
     facts: [
       {
         events: [
@@ -251,7 +251,7 @@ const chapters: { title: string; facts: [Fact, Fact] }[] = [
     ],
   },
   {
-    title: '양산 입찰',
+    title: '한빛드론·태산드론, 독점 양산 계약 놓고 격돌!',
     facts: [
       {
         events: [
@@ -329,7 +329,7 @@ const chapters: { title: string; facts: [Fact, Fact] }[] = [
     ],
   },
   {
-    title: '출시 전날',
+    title: '온누리제약, 첫 출하 앞두고 폴라 예약 접수!',
     facts: [
       {
         explanation: ['통과 18대 + 반품 2대 = 20대', '통과 8대 + 반품 12대 = 20대'],
@@ -408,7 +408,7 @@ const chapters: { title: string; facts: [Fact, Fact] }[] = [
     ],
   },
   {
-    title: '폴라 출시일',
+    title: '폴라 출시, 정오 전 첫 배송에 달렸다!',
     facts: [
       {
         explanation: [
