@@ -1,0 +1,80 @@
+:root {
+  --table: #063f33;
+  --white: #fff;
+  --ink: #171a21;
+  --gain: #ce273e;
+  --loss: #195bc8;
+  --accent: #b5ffda;
+  --menu: #e3f2e9;
+  --host: #1d59bf;
+  --font: 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+  --number: 800 94px/104px var(--font);
+  --room-code: 800 78px/94px var(--font);
+  --price: 800 44px/56px var(--font);
+  --logo: 700 28px/34px var(--font);
+  --timer: 700 26px/34px var(--font);
+  --emphasis: 700 20px/30px var(--font);
+  --reading: 400 20px/30px var(--font);
+  --paragraph: 400 18px/28px var(--font);
+  --label: 700 18px/26px var(--font);
+  --strong: 700 16px/24px var(--font);
+  --control: 600 16px/24px var(--font);
+  --badge: 700 14px/20px var(--font);
+  --content: 1192px;
+  --header: 76px;
+  --tracking: -0.35px;
+  font: var(--control);
+  color: var(--white);
+  background: var(--table);
+}
+* {
+  box-sizing: border-box;
+}
+body,
+h1,
+p {
+  margin: 0;
+}
+body {
+  background: url('../assets/table.svg') center/100% 100% no-repeat;
+  min-height: 100dvh;
+}
+#root {
+  width: min(var(--content), 86%);
+  margin: auto;
+}
+button,
+select {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+button {
+  border: 0;
+  padding: 0;
+  background: none;
+}
+:focus-visible {
+  outline: 3px solid #ffda52;
+  outline-offset: 4px;
+}
+button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+button:enabled:hover {
+  filter: brightness(0.96);
+}
+
+@media (max-width: 1240px) {
+  #root { width: min(1080px, 94%); }
+}
+@media (max-width: 959px) {
+  :root { --header: 62px; }
+  #root { width: calc(100% - 32px); }
+  body { background-size: 100% 100dvh; background-position: top; }
+}
+@media (max-width: 540px) {
+  #root {width:calc(100% - 24px)}
+  :root {--header:54px;}
+}

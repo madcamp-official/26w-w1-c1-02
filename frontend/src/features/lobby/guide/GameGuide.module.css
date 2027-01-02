@@ -1,0 +1,117 @@
+.trigger {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  min-height: 44px;
+  color: var(--menu);
+}
+.trigger:not(:last-of-type) {
+  margin-right: 28px;
+}
+.modal {
+  border: 0;
+  padding: 0;
+  width: min(550px, 94vw);
+  max-height: calc(100dvh - 32px);
+  border-radius: 34px;
+  background: var(--white);
+  color: #596577;
+  text-align: center;
+  letter-spacing: var(--tracking);
+  word-break: keep-all;
+  --green: #086849;
+}
+.modal::backdrop {
+  background: rgb(0 21 15 / 55%);
+}
+.panel {
+  position: relative;
+  padding: 87px 32px 32px;
+}
+.back,
+.close {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  top: 19px;
+  display: grid;
+  place-items: center;
+}
+.back {
+  left: 20px;
+}
+.close {
+  right: 21px;
+  color: #8993a2;
+}
+.back::before {
+  content: '';
+  width: 11px;
+  height: 11px;
+  border: solid currentColor;
+  border-width: 0 0 2.4px 2.4px;
+  transform: translateX(3px) rotate(45deg);
+}
+.close::before,
+.close::after {
+  content: '';
+  position: absolute;
+  width: 21px;
+  height: 2px;
+  background: currentColor;
+  transform: rotate(45deg);
+}
+.close::after {
+  transform: rotate(-45deg);
+}
+.modal h2 {
+  margin: 0 0 59px;
+  font: 700 32px/42px var(--font);
+  letter-spacing: -1px;
+  color: #202b3b;
+  text-wrap: balance;
+}
+.modal h2 span {
+  color: var(--green);
+}
+.modal img {
+  display: block;
+  width: min(300px, 100%);
+  aspect-ratio: 3 / 2;
+  margin: auto;
+}
+.legend {
+  display: flex;
+  justify-content: center;
+  gap: 4px 44px;
+  flex-wrap: wrap;
+  font: var(--strong);
+  margin: 6px 0 21px;
+}
+.dots {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  margin: 51px 0 35px;
+}
+.legend + .dots {
+  margin-top: 0;
+}
+.dots i {
+  width: 8px;
+  height: 8px;
+  background: #dce3eb;
+  border-radius: 50%;
+}
+.dots i[data-current='true'],
+.next {
+  background: var(--green);
+}
+.next {
+  width: 100%;
+  height: 66px;
+  color: var(--white);
+  border-radius: 18px;
+  font: var(--emphasis);
+}

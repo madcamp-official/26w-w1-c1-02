@@ -1,0 +1,112 @@
+.dialog {
+  width: 400px;
+  border: 0;
+  border-radius: 24px;
+  padding: 34px 36px;
+  color: var(--ink);
+  text-align: center;
+}
+.dialog::backdrop {
+  background: #0005;
+}
+.dialog h2 {
+  font: var(--logo);
+  margin: 0 0 12px;
+}
+.dialog div {
+  display: flex;
+  gap: 12px;
+  margin-top: 32px;
+}
+.dialog button {
+  flex: 1;
+  background: #f3f5f8;
+  border-radius: 13px;
+  height: 52px;
+  font: var(--label);
+}
+.dialog button:last-child {
+  background: var(--table);
+  color: white;
+}
+.notice {
+  position: fixed;
+  z-index: 4;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 18px;
+  border-radius: 15px;
+  background: white;
+  color: var(--table);
+}
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  background: var(--table) url('../shared/assets/table.svg') center/100% 100% no-repeat;
+  display: grid;
+  place-items: center;
+  font: var(--number);
+  letter-spacing: -1px;
+  animation: reveal both;
+}
+.intro:where([data-phase-intro='SHARE']) {
+  animation-name: paperReveal;
+}
+@keyframes paperReveal {
+  0%,
+  88% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.opening {
+  display: grid;
+  justify-items: center;
+  gap: 21px;
+  padding-bottom: 41px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .opening img {
+    transform-origin: 50% 20%;
+    animation: ring 580ms ease-in-out;
+  }
+}
+@keyframes ring {
+  20% {
+    transform: rotate(-26deg);
+  }
+  43% {
+    transform: rotate(7deg);
+  }
+  67% {
+    transform: rotate(-12deg);
+  }
+  85% {
+    transform: rotate(3deg);
+  }
+}
+@keyframes reveal {
+  0%,
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .intro {
+    animation: none;
+  }
+  .intro:not([data-phase-intro='SHARE']) {
+    display: none;
+  }
+}
+
+.intro + main {
+  --phase-play-state: paused;
+}

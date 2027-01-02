@@ -1,0 +1,53 @@
+.paper {
+  position: relative;
+  container-type: inline-size;
+  width: min(1040px, 82vw, 156dvh);
+  aspect-ratio: 1040 / 448;
+  background: url('./newspaper.svg') center / contain no-repeat;
+  letter-spacing: normal;
+}
+.paper span {
+  position: absolute;
+  top: 13.4%;
+  left: 80.58%;
+  color: #095342;
+  font:
+    700 2.308cqw/1.2 Arial,
+    sans-serif;
+}
+.paper strong {
+  position: absolute;
+  inset: 27% 6.5% 36.4%;
+  display: grid;
+  place-items: center;
+  color: #172b26;
+  font: 800 9.615cqw/1.2 var(--font);
+  text-align: center;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.paper strong[data-long='true'] {
+  font-size: 5.6cqw;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .paper {
+    animation-name: spinIn;
+    animation-fill-mode: forwards;
+    animation-timing-function: linear;
+  }
+}
+
+@keyframes spinIn {
+  0% {
+    transform: rotate(-720deg) scale(0.04);
+  }
+  60% {
+    transform: rotate(-72deg) scale(0.58);
+    animation-timing-function: cubic-bezier(0.25, 0.8, 0.35, 1);
+  }
+  100% {
+    transform: rotate(0deg) scale(1);
+  }
+}

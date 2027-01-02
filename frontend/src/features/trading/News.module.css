@@ -1,0 +1,103 @@
+.news {
+  padding: 26px;
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  min-height: 0;
+  overflow: auto;
+}
+.news h2 {
+  margin: 0;
+  font: 700 22px/32px var(--font);
+}
+.news section {
+  border-bottom: 1px solid #dee3e8;
+  min-height: 129px;
+  margin-bottom: 19px;
+  padding-bottom: 10px;
+}
+.news p {
+  font: 400 16px/24px var(--font);
+  color: #424954;
+  margin-top: 4px;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.news section p {
+  margin-top: 7px;
+}
+.summaries {
+  display: grid;
+  grid-template-rows: repeat(3, 1fr);
+  margin: 5px 0 6px;
+}
+.summaries article {
+  border-bottom: 1px solid #f3f5f8;
+  padding: 16px 0 9px;
+}
+.news > button {
+  text-align: left;
+  color: #1a53b5;
+  font: var(--strong);
+  height: 27px;
+}
+.news > button span {
+  margin-left: 6px;
+}
+.modal {
+  width: min(1020px, 90vw);
+  height: min(610px, 85dvh);
+  border: 0;
+  padding: 0;
+  border-radius: 24px;
+}
+.modal::backdrop {
+  background: #001e19a6;
+}
+.modal button {
+  position: absolute;
+  right: 18px;
+  top: 13px;
+  width: 44px;
+  height: 44px;
+  font-size: 30px;
+  color: var(--table);
+}
+@media (max-height: 870px) {
+  .news {
+    padding: 16px 22px;
+  }
+  .news section {
+    min-height: 0;
+    margin-bottom: 8px;
+  }
+  .news section p {
+    margin-top: 2px;
+  }
+  .summaries article {
+    padding: 6px 0;
+  }
+  .news p {
+    line-height: 21px;
+  }
+  .modal button {
+    top: 5px;
+  }
+}
+@media(max-width:1240px){
+  .news {padding-inline:16px}
+  .news p {font-size:15px;line-height:21px}
+  .news h2 {font-size:19px}
+  .summaries article {padding:9px 0}
+}
+@media(max-width:959px){
+  .news {margin:0 16px;padding:14px 0;border-top:1px solid #dfe2e8;overflow:visible}
+  .news section {min-height:0;margin-bottom:10px}
+  .summaries {grid-template-rows:auto;grid-template-columns:repeat(3,1fr);gap:14px}
+  .news > button {height:42px}
+  .modal button {top:6px;right:10px}
+}
+@media(max-width:600px){
+  .summaries {display:block}
+  .summaries article {display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px;overflow-wrap:anywhere}
+  .summaries p {margin:0}
+}

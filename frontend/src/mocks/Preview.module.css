@@ -1,0 +1,11 @@
+.switcher {
+  position: fixed;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--table);
+  border: 1px solid #ffffff80;
+  padding: 4px 10px;
+  border-radius: 8px;
+  font: var(--badge);
+}
