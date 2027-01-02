@@ -1,7 +1,12 @@
 import type { PoolConnection, RowDataPacket } from 'mysql2/promise'
 import type { Holding } from './orders.ts'
 import { applyRate, nextCorrection } from './correction.ts'
-import { drawBreakingNews, readBreakingNews, saveBreakingNews } from './breakingNews.ts'
+import {
+  drawBreakingNews,
+  hasBreakingNews,
+  readBreakingNews,
+  saveBreakingNews,
+} from './breakingNews.ts'
 import { readCompanies } from './prices.ts'
 
 export const LAST_ROUND = 6
@@ -30,7 +35,9 @@ export async function settleRound(connection: PoolConnection, round: RowDataPack
   )
 
   const companies = await readCompanies(connection, round.game_id)
-  const shock = drawBreakingNews(companies)
+  const shock = (await hasBreakingNews(connection, round.game_id))
+    ? null
+    : drawBreakingNews(companies, LAST_ROUND - round.round_no + 1)
   if (shock) await saveBreakingNews(connection, round.game_id, round.round_no, shock)
 
   for (const company of companies) {

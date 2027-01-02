@@ -551,7 +551,7 @@ test(
     const before = (await getState(code, token)).body
     assert.equal(before.result, null)
     const draws = [0.01, 0.6, 0.51]
-    t.mock.method(Math, 'random', () => draws.shift() ?? 0.9)
+    t.mock.method(Math, 'random', () => draws.shift() ?? 0)
     await endTrade(code, token)
     const { body } = await getState(code, token)
     assert.equal(body.result.breakingNews.changeRate, 80)
@@ -574,6 +574,16 @@ test(
     assert.equal(next.round, 2)
     assert.equal(next.companies[2].price, body.companies[2].price)
     assert.equal(next.result, null)
+    // 남은 라운드마다 당첨값을 뽑아도 첫 속보 외에 추가 발생하지 않는다.
+    for (let i = 0; i < 20; i++) {
+      await endPhase(code)
+      await getState(code, token)
+    }
+    const { rounds } = (await get(`/${code}/review`, token)).body
+    assert.deepEqual(
+      rounds.map((r: { breakingNews: unknown }) => r.breakingNews),
+      [body.result.breakingNews, null, null, null, null, null],
+    )
   },
 )
 
@@ -686,6 +696,7 @@ test('six rounds lead to the final ranking and a new game', { skip }, async (t) 
     assert.ok(event.trueText && event.falseText && event.trueText !== event.falseText)
     assert.ok(event.effects.length > 0)
   }
+  assert.ok(rounds.slice(0, 5).every((r: { breakingNews: unknown }) => r.breakingNews === null))
   const last = rounds[5]
   assert.equal(last.breakingNews.changeRate, -80)
   assert.equal(last.breakingNews.companyId, 1)

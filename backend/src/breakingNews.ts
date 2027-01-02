@@ -1,6 +1,5 @@
 import type { PoolConnection, ResultSetHeader, RowDataPacket } from 'mysql2/promise'
 
-const CHANCE = 0.08
 const headlines = [
   { text: '주력 생산 공장에 대형 화재, 가동 전면 중단', changeRate: -80 },
   { text: 'CEO, 중국 스파이와 불륜 의혹… 긴급 이사회 소집', changeRate: -70 },
@@ -10,10 +9,23 @@ const headlines = [
   { text: '사내 해커톤 우승작, 해외 특허료 대박', changeRate: 60 },
 ]
 
-export function drawBreakingNews(companies: { id: number }[], random = Math.random) {
-  if (random() >= CHANCE) return null
+// 남은 라운드 중 이번 차례를 뽑을 확률. 마지막에는 반드시 뽑힌다.
+export function drawBreakingNews(
+  companies: { id: number }[],
+  remainingRounds: number,
+  random = Math.random,
+) {
+  if (random() >= 1 / remainingRounds) return null
   const company = companies[Math.floor(random() * companies.length)]
   return { companyId: company.id, ...headlines[Math.floor(random() * headlines.length)] }
+}
+
+export async function hasBreakingNews(connection: PoolConnection, gameId: number) {
+  const [rows] = await connection.execute<RowDataPacket[]>(
+    "SELECT 1 FROM events WHERE game_id = ? AND true_title = '돌발 속보' LIMIT 1",
+    [gameId],
+  )
+  return rows.length > 0
 }
 
 // 거래 마감 후에만 추가한다. 참가자에게 배정되지 않아 rumors에는 연결하지 않는다.
