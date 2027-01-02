@@ -25,7 +25,7 @@ CREATE TABLE players (
   FOREIGN KEY (room_id) REFERENCES rooms(id)
 );
 
--- 여기부터 게임용 표다. 다른 표를 참조하는 표는 그 표보다 뒤에 둔다.
+-- 여기부터 게임용 표. 다른 표를 참조하는 표는 그 표보다 뒤에 둔다.
 CREATE TABLE companies (
   id INT PRIMARY KEY AUTO_INCREMENT,
   name VARCHAR(30) NOT NULL UNIQUE,
