@@ -1,4 +1,4 @@
-import type { GameEvent } from '../../game/results'
+import type { BreakingNews, GameEvent } from '../../game/results'
 import { percent } from '../../game/results'
 import type { Company } from '../../game/market'
 import type { Player } from '../../game/room'
@@ -7,11 +7,13 @@ import s from './Results.module.css'
 
 import { tone } from './tone'
 export function Events({
+  breakingNews,
   events,
   players,
   companies,
   me,
 }: {
+  breakingNews?: BreakingNews | null
   events: (GameEvent & { falseText?: string })[]
   players: Player[]
   companies: Company[]
@@ -19,6 +21,16 @@ export function Events({
 }) {
   return (
     <div className={s.events} tabIndex={0} role="region" aria-label="발언 대조">
+      {breakingNews && (
+        <div className={s.breaking} role="status">
+          <strong>돌발 속보</strong>
+          <b className={tone(breakingNews.changeRate)}>
+            {companies.find((c) => c.companyId === breakingNews.companyId)?.name}{' '}
+            {percent(breakingNews.changeRate, 0)}
+          </b>
+          <span>{breakingNews.text}</span>
+        </div>
+      )}
       <div className={s.columns}>
         <span>작성자</span>
         <span>실제 사건</span>

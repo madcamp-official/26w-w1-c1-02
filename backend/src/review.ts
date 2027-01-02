@@ -3,6 +3,7 @@ import { transaction } from './db.ts'
 import { ApiError } from './errors.ts'
 import { authenticate, lockRoom } from './rooms.ts'
 import { readRound } from './rounds.ts'
+import { readBreakingNews } from './breakingNews.ts'
 import { readEvents } from './settlement.ts'
 
 // 이번 판 돌아보기: 끝난 게임의 6라운드 사건, 거짓말, 가격을 한 번에 보낸다.
@@ -33,6 +34,7 @@ export async function getReview(code: string, token: string | undefined) {
         round: info.round_no,
         title: info.title,
         explanation: info.explanation,
+        breakingNews: await readBreakingNews(connection, gameId, info.round_no),
         events: await readEvents(connection, gameId, info.round_no),
         prices: prices
           .filter((price) => price.round_no === info.round_no)

@@ -144,7 +144,13 @@ export function RoundResult({
             손익과 시세
           </button>
         </div>
-        <Events events={result.events} players={players} companies={companies} me={me.playerId} />
+        <Events
+          breakingNews={result.breakingNews}
+          events={result.events}
+          players={players}
+          companies={companies}
+          me={me.playerId}
+        />
         <div className={s.stats}>
           <section>
             <h2>이번 라운드 내 손익</h2>

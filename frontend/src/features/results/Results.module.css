@@ -32,6 +32,31 @@
   grid-template-rows: auto;
   grid-auto-rows: 1fr;
 }
+.round .events:has(.breaking) {
+  grid-template-rows: auto auto;
+}
+.breaking {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  padding: 10px 14px;
+  margin-top: 12px;
+  background: #fff6d9;
+  border-radius: 12px;
+  font: var(--strong);
+  word-break: keep-all;
+}
+.breaking strong {
+  background: var(--table);
+  color: white;
+  padding: 4px 9px;
+  border-radius: 6px;
+  font: var(--badge);
+}
+.breaking span {
+  flex: 1 1 250px;
+}
 .round .columns,
 .round .events article {
   grid-template-columns: 152px minmax(0, 1fr) 41%;

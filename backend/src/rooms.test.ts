@@ -500,15 +500,17 @@ test('orders are refused outside the trade phase and after finishing', { skip },
 
 const endTrade = (code: string, token: string) => post(`/${code}/ready`, { phase: 'TRADE' }, token)
 
-test('after trading, prices move by the events and profits are shown', { skip }, async () => {
+test('after trading, prices move by the events and profits are shown', { skip }, async (t) => {
   const { code, token, playerId, trade } = await startTrading()
   await trade(3, 'BUY', 10)
   const before = (await getState(code, token)).body
+  t.mock.method(Math, 'random', () => 0.9)
   await endTrade(code, token)
 
   const { body } = await getState(code, token)
   assert.equal(body.phase, 'RESULT')
   assert.ok(body.remainingSeconds > 15 && body.remainingSeconds <= 20)
+  assert.equal(body.result.breakingNews, null)
   assert.equal(body.result.events.length, 4)
   assert.deepEqual(Object.keys(body.result.events[0]).sort(), [
     'effects',
@@ -541,6 +543,40 @@ test('after trading, prices move by the events and profits are shown', { skip },
   assert.equal((await trade(3, 'SELL', 1)).status, 409)
 })
 
+test(
+  'a surprise rally changes only its target and persists into the next round',
+  { skip },
+  async (t) => {
+    const { code, token } = await startTrading()
+    const before = (await getState(code, token)).body
+    assert.equal(before.result, null)
+    const draws = [0.01, 0.6, 0.51]
+    t.mock.method(Math, 'random', () => draws.shift() ?? 0.9)
+    await endTrade(code, token)
+    const { body } = await getState(code, token)
+    assert.equal(body.result.breakingNews.changeRate, 80)
+    assert.equal(body.result.breakingNews.companyId, 3)
+    assert.equal(body.result.events.length, 4)
+    for (const [i, company] of body.companies.entries()) {
+      let rate = 0
+      for (const event of body.result.events) {
+        for (const effect of event.effects)
+          if (effect.companyId === company.companyId) rate += effect.changeRate
+      }
+      const normal = Math.round((before.companies[i].price * (100 + rate)) / 100)
+      assert.equal(
+        company.price,
+        company.companyId === 3 ? Math.round((normal * 180) / 100) : normal,
+      )
+    }
+    await post(`/${code}/ready`, { phase: 'RESULT' }, token)
+    const next = (await getState(code, token)).body
+    assert.equal(next.round, 2)
+    assert.equal(next.companies[2].price, body.companies[2].price)
+    assert.equal(next.result, null)
+  },
+)
+
 test('the next round keeps stocks and trades at the new price', { skip }, async () => {
   const { code, token, trade } = await startTrading()
   await trade(3, 'BUY', 10)
@@ -562,12 +598,13 @@ test('the next round keeps stocks and trades at the new price', { skip }, async 
   assert.equal(sold.cash, result.me.cash + 10 * result.companies[2].price)
 })
 
-test('six rounds lead to the final ranking and a new game', { skip }, async () => {
+test('six rounds lead to the final ranking and a new game', { skip }, async (t) => {
   const host = await createRoom()
   const { code, token } = host
   const guest = (await post(`/${code}/players`, { nickname: '가' })).body
   await start(code, token)
   await stopBots(code)
+  const draw = t.mock.method(Math, 'random', () => 0.9)
   const titles = [
     '온누리제약, 신약 ‘폴라’ 개발 착수!',
     '하늘배송, 폭풍 속 첫 드론 시험 비행에 나선다!',
@@ -585,10 +622,17 @@ test('six rounds lead to the final ranking and a new game', { skip }, async () =
     }
     for (const phase of ['CHECK', 'TRADE', 'RESULT']) {
       if (phase === 'TRADE') {
+        if (round === 6) draw.mock.mockImplementation(() => 0)
         const order = { companyId: 1, side: 'BUY', quantity: 5 }
         for (const person of [host, guest]) await post(`/${code}/trades`, order, person.token)
       }
       for (const person of [host, guest]) await post(`/${code}/ready`, { phase }, person.token)
+      if (round === 6 && phase === 'TRADE') {
+        const result = (await getState(code, token)).body.result
+        assert.equal(result.breakingNews.changeRate, -80)
+        assert.equal(result.breakingNews.companyId, 1)
+        assert.deepEqual((await getState(code, guest.token)).body.result, result)
+      }
     }
   }
 
@@ -642,6 +686,19 @@ test('six rounds lead to the final ranking and a new game', { skip }, async () =
     assert.ok(event.trueText && event.falseText && event.trueText !== event.falseText)
     assert.ok(event.effects.length > 0)
   }
+  const last = rounds[5]
+  assert.equal(last.breakingNews.changeRate, -80)
+  assert.equal(last.breakingNews.companyId, 1)
+  assert.match(last.breakingNews.text, /화재/)
+  const previous = rounds[4].prices[0].basePrice
+  let rate = 0
+  for (const event of last.events) {
+    for (const effect of event.effects) if (effect.companyId === 1) rate += effect.changeRate
+  }
+  assert.equal(
+    last.prices[0].basePrice,
+    Math.round(Math.round((previous * (100 + rate)) / 100) / 5),
+  )
   for (const price of rounds[5].prices) {
     assert.equal(price.correctionRate, 0)
     assert.equal(price.price, price.basePrice)
@@ -657,12 +714,13 @@ test('six rounds lead to the final ranking and a new game', { skip }, async () =
   assert.equal(again.companies[0].price, 54000)
 })
 
-test('two people buying together overheats the price', { skip }, async () => {
+test('two people buying together overheats the price', { skip }, async (t) => {
   const host = await createRoom()
   const { code, token } = host
   const guest = (await post(`/${code}/players`, { nickname: '가' })).body
   await start(code, token)
   await stopBots(code)
+  t.mock.method(Math, 'random', () => 0.9)
   // 악재가 나오면 과열되지 않으므로, 이번 사건의 영향을 없앤다.
   await pool.query(
     `UPDATE event_effects JOIN events ON events.id = event_id

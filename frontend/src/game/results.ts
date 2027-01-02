@@ -1,9 +1,11 @@
 export type Effect = { companyId: number; changeRate: number }
 export type GameEvent = { playerId: number; isTrue: boolean; trueText: string; effects: Effect[] }
 export type Profit = { playerId: number; profit: number }
-export type Result = { events: GameEvent[]; profits: Profit[] }
+export type BreakingNews = Effect & { text: string }
+export type Result = { breakingNews?: BreakingNews | null; events: GameEvent[]; profits: Profit[] }
 export type Rank = { playerId: number; rank: number; totalAsset: number; profitRate: number }
 export type ReviewRound = {
+  breakingNews?: BreakingNews | null
   round: number
   title: string
   explanation: string

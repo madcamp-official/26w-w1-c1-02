@@ -69,3 +69,41 @@ test('내 총자산은 첫 공동 1위부터 순위에 따라 금·은·동·빨
     await expect(amount).toHaveCSS('color', color)
   }
 })
+
+test('돌발 속보는 작성자 네 명과 별도로 결과와 복기에 표시된다', async ({ page }) => {
+  const news = { companyId: 1, changeRate: -80, text: '주력 생산 공장에 대형 화재, 가동 전면 중단' }
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.route('**/api/rooms/*/state', async (route) => {
+    const response = await route.fetch()
+    const json = await response.json()
+    if (json.result) json.result.breakingNews = news
+    await route.fulfill({ response, json })
+  })
+  await page.route('**/api/rooms/*/review', async (route) => {
+    const response = await route.fetch()
+    const json = await response.json()
+    json.rounds[0].breakingNews = news
+    await route.fulfill({ response, json })
+  })
+  await page.goto('/')
+  await page.getByLabel('닉네임').fill('지민')
+  await page.locator('button[type=submit]').click()
+  const preview = page.locator('select[aria-label="모의 화면"]')
+  await expect(preview).toBeAttached()
+  await page.keyboard.press('Shift+d')
+  await preview.selectOption('RESULT')
+  const banner = page.getByRole('status').filter({ hasText: '돌발 속보' })
+  await expect(banner).toContainText(news.text)
+  await expect(banner).toContainText('한빛드론 -80%')
+  await expect(page.getByRole('article')).toHaveCount(4)
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 800 })
+    await expect(banner).toBeInViewport()
+    expect(await banner.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+  }
+  await preview.selectOption('FINISHED')
+  await page.getByRole('button', { name: '이번 판 돌아보기' }).click()
+  await expect(banner).toContainText(news.text)
+  await page.getByRole('button', { name: '2R' }).click()
+  await expect(banner).toHaveCount(0)
+})

@@ -63,6 +63,7 @@ export function Review({
       <div className={s.panel}>
         <Events
           key={index + author}
+          breakingNews={round.breakingNews}
           events={round.events.filter((e) => !author || e.playerId === Number(author))}
           players={state.players}
           companies={state.companies}

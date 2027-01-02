@@ -1,6 +1,7 @@
 import type { PoolConnection, RowDataPacket } from 'mysql2/promise'
 import type { Holding } from './orders.ts'
 import { applyRate, nextCorrection } from './correction.ts'
+import { drawBreakingNews, readBreakingNews, saveBreakingNews } from './breakingNews.ts'
 import { readCompanies } from './prices.ts'
 
 export const LAST_ROUND = 6
@@ -11,6 +12,7 @@ export async function settleRound(connection: PoolConnection, round: RowDataPack
   const [news] = await connection.execute<RowDataPacket[]>(
     `SELECT company_id, SUM(change_rate) AS rate
      FROM event_effects JOIN events ON events.id = event_id
+     JOIN rumors ON rumors.event_id = events.id
      WHERE game_id = ? AND round_no = ? GROUP BY company_id`,
     [round.game_id, round.round_no],
   )
@@ -27,14 +29,24 @@ export async function settleRound(connection: PoolConnection, round: RowDataPack
     [round.game_id],
   )
 
-  for (const company of await readCompanies(connection, round.game_id)) {
+  const companies = await readCompanies(connection, round.game_id)
+  const shock = drawBreakingNews(companies)
+  if (shock) await saveBreakingNews(connection, round.game_id, round.round_no, shock)
+
+  for (const company of companies) {
     const isMine = (row: RowDataPacket) => row.company_id === company.id
     // MySQL은 SUM 결과를 글자로 주므로 숫자로 바꾼다.
-    const newsRate = Number(news.find(isMine)?.rate ?? 0)
+    const storyRate = Number(news.find(isMine)?.rate ?? 0)
     const nets = orders.filter(isMine).map((order) => Number(order.net))
 
     // 3. 기준가에는 사건만, 거래가에는 과열·저평가까지 반영한다.
-    const basePrice = applyRate(company.basePrice, newsRate)
+    // 속보는 시나리오 반영 후의 가격에 곱한다. 악재가 겹쳐도 주가는 최소 1원이다.
+    const storyPrice = applyRate(company.basePrice, storyRate)
+    const shockRate = shock?.companyId === company.id ? shock.changeRate : 0
+    const basePrice = Math.max(1, applyRate(storyPrice, shockRate))
+    const newsRate = shockRate
+      ? ((basePrice - company.basePrice) * 100) / company.basePrice
+      : storyRate
     const correction =
       round.round_no === LAST_ROUND
         ? { rate: 0, streak: 0 } // 마지막에는 거품을 모두 걷어낸다.
@@ -53,7 +65,7 @@ export async function settleRound(connection: PoolConnection, round: RowDataPack
         round.id,
         company.id,
         basePrice,
-        applyRate(basePrice, correction.rate),
+        Math.max(1, applyRate(basePrice, correction.rate)),
         correction.rate,
         correction.streak,
       ],
@@ -81,6 +93,7 @@ export async function readResult(connection: PoolConnection, round: RowDataPacke
 
   const events = await readEvents(connection, round.game_id, round.round_no)
   return {
+    breakingNews: await readBreakingNews(connection, round.game_id, round.round_no),
     profits: [...profits].map(([playerId, profit]) => ({ playerId, profit })),
     // 결과 화면에는 거짓 문장(falseText)이 필요 없어서 뺀다.
     events: events.map(({ playerId, isTrue, trueText, effects }) => ({

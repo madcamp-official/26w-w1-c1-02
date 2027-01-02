@@ -266,6 +266,8 @@ Authorization: Bearer {token}
 
 **`result` 모양**
 
+`result.breakingNews`와 복기의 `rounds[].breakingNews`는 돌발 속보가 없으면 `null`이다. 발생하면 `{"companyId": 1, "text": "주력 생산 공장에 대형 화재, 가동 전면 중단", "changeRate": -80}` 형태로 반환한다. 소문 4건과 별도로 일반 사건 반영 후 기준가에 적용한다.
+
 ```json
 {
   "profits": [{ "playerId": 1, "profit": 182400 }],
