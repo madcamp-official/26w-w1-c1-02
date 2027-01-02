@@ -183,17 +183,20 @@ test('the host starts a game and bots fill the empty seats', { skip }, async () 
   assert.equal(body.readyCount, 2)
   // 사람이 이미 "여우"를 쓰면 봇은 다른 이름을 쓴다.
   assert.deepEqual(
-    body.players.map((player: { nickname: string; isBot: boolean }) => [
-      player.nickname,
-      player.isBot,
-    ]),
-    [
-      ['지민', false],
-      ['여우', false],
-      ['고래', true],
-      ['불개미', true],
-    ],
+    body.players.map((player: { isBot: boolean }) => player.isBot),
+    [false, false, true, true],
   )
+  const names = body.players.map((player: { nickname: string }) => player.nickname)
+  assert.equal(new Set(names).size, 4)
+  // 봇끼리 성격이 다르고, 성격은 API로 새어 나가지 않는다.
+  const [bots] = await pool.query<RowDataPacket[]>(
+    `SELECT personality FROM players JOIN rooms ON rooms.id = room_id WHERE code = ? AND is_bot`,
+    [host.code],
+  )
+  assert.equal(new Set(bots.map((bot) => bot.personality)).size, 2)
+  for (const { personality } of bots) {
+    assert.ok(personality && !JSON.stringify(body).includes(personality))
+  }
   assert.deepEqual(body.me, {
     playerId: host.playerId,
     isReady: false,
@@ -618,6 +621,7 @@ test('two people buying together overheats the price', { skip }, async () => {
   const { code, token } = host
   const guest = (await post(`/${code}/players`, { nickname: '가' })).body
   await start(code, token)
+  await stopBots(code)
   // 악재가 나오면 과열되지 않으므로, 이번 사건의 영향을 없앤다.
   await pool.query(
     `UPDATE event_effects JOIN events ON events.id = event_id

@@ -1,6 +1,6 @@
-import { randomUUID } from 'node:crypto'
+import { randomInt, randomUUID } from 'node:crypto'
 import type { PoolConnection, ResultSetHeader, RowDataPacket } from 'mysql2/promise'
-import { BOTS } from './bots.ts'
+import { PERSONALITIES } from './bots.ts'
 import { transaction } from './db.ts'
 import { ApiError } from './errors.ts'
 import { assignHost, authenticate, lockRoom, removeIdlePlayers } from './rooms.ts'
@@ -9,6 +9,8 @@ import { makeStory } from './story.ts'
 
 const SEATS = 4
 export const START_CASH = 10_000_000
+// 사람과 이름이 겹치면 건너뛰므로 자리 수만큼 준비한다.
+const BOT_NAMES = ['여우', '고래', '불개미', '거북이']
 
 // 게임 시작: 방장이 누르면 봇을 채우고 1라운드를 연다.
 export async function startGame(code: string, token: string | undefined) {
@@ -33,12 +35,13 @@ export async function startGame(code: string, token: string | undefined) {
     await connection.execute('UPDATE players SET has_left = TRUE WHERE room_id = ? AND is_bot', [
       room.id,
     ])
-    const names = Object.keys(BOTS).filter((name) =>
-      people.every((person) => person.nickname !== name),
+    const names = shuffle(
+      BOT_NAMES.filter((name) => people.every((person) => person.nickname !== name)),
     )
+    const personalities = shuffle(Object.keys(PERSONALITIES))
     const playerIds: number[] = people.map((person) => person.id)
-    for (const name of names.slice(0, SEATS - people.length)) {
-      playerIds.push(await addBot(connection, room.id, name))
+    for (let i = 0; i < SEATS - people.length; i++) {
+      playerIds.push(await addBot(connection, room.id, names[i], personalities[i]))
     }
     await assignHost(connection, room.id)
 
@@ -62,12 +65,18 @@ export async function startGame(code: string, token: string | undefined) {
 }
 
 // 봇 한 명을 방에 저장한다. 봇은 상태 조회를 하지 않아 last_seen_at이 NULL이다.
-async function addBot(connection: PoolConnection, roomId: number, nickname: string) {
+async function addBot(
+  connection: PoolConnection,
+  roomId: number,
+  nickname: string,
+  personality: string,
+) {
   const [bot] = await connection.execute<ResultSetHeader>(
     `INSERT INTO players
-       (room_id, token, nickname, is_host, is_bot, is_connected, last_seen_at, has_left)
-     VALUES (?, ?, ?, FALSE, TRUE, TRUE, NULL, FALSE)`,
-    [roomId, randomUUID(), nickname],
+       (room_id, token, nickname, is_host, is_bot, is_connected, last_seen_at, has_left,
+        personality)
+     VALUES (?, ?, ?, FALSE, TRUE, TRUE, NULL, FALSE, ?)`,
+    [roomId, randomUUID(), nickname, personality],
   )
   return bot.insertId
 }
@@ -109,4 +118,10 @@ async function saveStory(connection: PoolConnection, gameId: number) {
       }
     }
   }
+}
+
+// 목록의 순서를 무작위로 섞는다.
+function shuffle(items: string[]) {
+  const rest = [...items]
+  return items.map(() => rest.splice(randomInt(rest.length), 1)[0])
 }

@@ -23,7 +23,7 @@ export async function startRound(
     [gameId, roundNo, phaseSeconds('SHARE', roundSeconds)],
   )
   const [players] = await connection.execute<RowDataPacket[]>(
-    `SELECT game_players.id, nickname, is_bot
+    `SELECT game_players.id, personality, is_bot
      FROM game_players JOIN players ON players.id = player_id WHERE game_id = ?`,
     [gameId],
   )
@@ -42,7 +42,7 @@ export async function startRound(
         [event.id],
       )
       const holdings = await readHoldings(connection, player.id)
-      isTrue = tellsTruth(player.nickname, holdings, effects as Effect[])
+      isTrue = tellsTruth(player.personality, holdings, effects as Effect[])
     }
     await connection.execute(
       'INSERT INTO rumors (round_id, event_id, game_player_id, is_true) VALUES (?, ?, ?, ?)',

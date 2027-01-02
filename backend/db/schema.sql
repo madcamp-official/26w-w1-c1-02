@@ -22,6 +22,7 @@ CREATE TABLE players (
   is_connected BOOLEAN NOT NULL,
   last_seen_at DATETIME NULL, -- 마지막 상태 조회 시각. 봇은 NULL
   has_left BOOLEAN NOT NULL,
+  personality VARCHAR(10) NULL, -- 봇의 성격. 사람은 NULL이고, API로는 보내지 않는다
   FOREIGN KEY (room_id) REFERENCES rooms(id)
 );
 
