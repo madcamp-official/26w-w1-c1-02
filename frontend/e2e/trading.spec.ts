@@ -19,7 +19,11 @@ test('한빛드론 반복 주문과 체결 영수증, 매도 기준, 소문 전�
   const btn = (name: string) => page.getByRole('button', { name, exact: true })
   await expect(page.getByRole('img', { name: '과열' })).toBeVisible()
   await expect(page.getByRole('img', { name: '저평가' })).toBeVisible()
-  await page.getByRole('button', { name: /한빛드론/ }).click()
+  const tickers = page.getByLabel('주식 주문').locator('button[aria-pressed]')
+  await expect(tickers.first()).toHaveAttribute('aria-pressed', 'true')
+  await tickers.nth(1).click()
+  await expect(tickers.nth(1)).toHaveAttribute('aria-pressed', 'true')
+  await tickers.first().click()
   await btn('25%').click()
   await expect(size).toHaveValue('46')
   await size.fill('10')
@@ -51,7 +55,7 @@ test('한빛드론 반복 주문과 체결 영수증, 매도 기준, 소문 전�
 })
 test('잘못된 수량과 잔액 부족을 차단하고 무주문 종료', async ({ page }) => {
   await trade(page)
-  for (const value of ['-1', '1.5', '0', '132']) {
+  for (const value of ['-1', '1.5', '0', '186']) {
     await page.getByLabel('주문 수량').fill(value)
     await expect(page.getByRole('button', { name: /매수/ })).toBeDisabled()
     await expect(page.getByRole('button', { name: /매도 불가/ })).toBeDisabled()
@@ -69,7 +73,7 @@ test('체결 응답이 유실되면 다시 주문하지 않고 잔고와 체결 
   })
   await page.getByRole('button', { name: '10주 즉시 매수' }).click()
   await expect(page.getByRole('status')).toContainText('요청 결과')
-  await expect(page.getByText(/보유 10주.*주문 가능 9,240,000원/)).toBeVisible()
+  await expect(page.getByText(/보유 10주.*주문 가능 9,460,000원/)).toBeVisible()
   await expect(page.getByRole('button', { name: /체결 1건/ })).toBeEnabled()
   expect(attempts).toBe(1)
 })
@@ -98,4 +102,25 @@ test('두 참가자 계좌 분리 및 먼저 완료한 사람의 주문 잠금',
   for (const tab of [page, other])
     await expect(tab.getByRole('heading', { level: 1 })).toHaveText('라운드 결과')
   await other.close()
+})
+
+test('다음 라운드 거래 시작 시 목록에서 가장 앞선 보유 기업을 선택한다', async ({ page }) => {
+  await trade(page)
+  const tickers = page.getByLabel('주식 주문').locator('button[aria-pressed]')
+  for (const index of [2, 1]) {
+    await tickers.nth(index).click()
+    await page.getByRole('button', { name: '10주 즉시 매수' }).click()
+    await expect(page.getByRole('button', { name: '10주 더 매수' })).toBeEnabled()
+  }
+  await tickers.first().click()
+  await expect(tickers.first()).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: /체결 2건/ }).click()
+  await page.getByRole('button', { name: '다음 라운드' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('정보 공유')
+  await page.getByText('진실', { exact: true }).click()
+  await page.getByRole('button', { name: '진실 공유하기' }).click()
+  await page.getByRole('button', { name: '소문 확인 완료' }).click()
+  await expect(page.locator('[data-phase-intro]')).toHaveCount(0)
+  await expect(tickers.nth(1)).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: '10주 즉시 매도' })).toBeEnabled()
 })

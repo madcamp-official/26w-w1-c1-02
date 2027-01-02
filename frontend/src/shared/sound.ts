@@ -64,6 +64,7 @@ export function listenForAudio() {
   window.addEventListener('keydown', unlock, true)
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) silence()
+    else unlock()
     updateMusicVolume()
   })
 }
@@ -86,9 +87,19 @@ async function startMusic(audio: AudioContext) {
   const source = audio.createBufferSource()
   source.buffer = buffer
   source.loop = true
+  // Jazz Noir: 44 bars at 110 BPM. Join the quiet pickup before the last
+  // bass hit to the opening pickup, skipping the sustained ending.
+  source.loopStart = 0.365
+  source.loopEnd = source.loopStart + 96
   musicGain = audio.createGain()
   musicGain.gain.value = 0
   source.connect(musicGain).connect(audio.destination)
+  source.onended = () => {
+    if (audio !== context || audio.state === 'closed') return
+    musicGain?.disconnect()
+    musicGain = undefined
+    if (!document.hidden) void startMusic(audio)
+  }
   updateMusicVolume()
   source.start()
 }

@@ -75,13 +75,13 @@ for (const [width, height] of [
         if (width === 1440)
           expect(await page.getByRole('timer').boundingBox()).toMatchObject({ x: 236, y: 87 })
         await page.getByRole('button', { name: '10주 즉시 매수' }).click()
-        await expect(page.getByText(/주문 가능 9,240,000원/)).toBeVisible()
+        await expect(page.getByText(/주문 가능 9,460,000원/)).toBeVisible()
         await expect(page.getByRole('button', { name: /체결 1건/ })).toBeEnabled()
         await capture('fill')
         await page.keyboard.press('Shift+d')
       }
       if (value === 'RESULT') {
-        await expect(page.getByText('10,182,400원')).toBeVisible()
+        await expect(page.getByText('10,221,990원')).toBeVisible()
         const table = page.getByRole('region', { name: '발언 대조' })
         const rows = table.getByRole('article')
         await expect(rows).toHaveCount(4)

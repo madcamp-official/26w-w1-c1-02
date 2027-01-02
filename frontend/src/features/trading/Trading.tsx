@@ -31,7 +31,12 @@ function Ticker({ company }: { company: Company }) {
 type Props = { state: Playing; session: Session; locked: boolean }
 export function Trading({ state, session, locked }: Props) {
   const { me, companies } = state
-  const [selected, setSelected] = useState(3)
+  const [selected, setSelected] = useState(() => {
+    const owned = companies.find((c) =>
+      me.holdings.some((h) => h.companyId === c.companyId && h.quantity > 0),
+    )
+    return (owned ?? companies[0])?.companyId
+  })
   const [input, setInput] = useState('10')
   const [basis, setBasis] = useState<Order['side']>('BUY')
   const { mutation, send } = useOrders(session, state)

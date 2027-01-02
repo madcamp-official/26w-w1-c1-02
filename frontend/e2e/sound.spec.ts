@@ -158,3 +158,40 @@ for (const fast of [false, true]) {
     expect(end).toBeLessThan(timing.fadeAt)
   })
 }
+
+test('배경음악이 마지막 마디에서 첫 박자로 이어지고 중단 후에도 복구된다', async ({ page }) => {
+  await page.addInitScript(() => {
+    const start = AudioBufferSourceNode.prototype.start
+    let starts = 0
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      if (!this.loop || !this.buffer) return start.apply(this, args)
+      const root = document.documentElement
+      root.dataset.loops = String(++starts)
+      if (starts !== 1) return start.apply(this, args)
+
+      // Seek near the seam and measure browser-rendered audio after the wrap.
+      const analyser = this.context.createAnalyser()
+      this.connect(analyser)
+      const samples = new Float32Array(analyser.fftSize)
+      const began = this.context.currentTime
+      start.call(this, 0, this.loopEnd - 0.5)
+      const sample = () => {
+        const elapsed = this.context.currentTime - began
+        if (elapsed > 1.15) {
+          analyser.getFloatTimeDomainData(samples)
+          if (samples.some((v) => Math.abs(v) > 0.1)) {
+            root.dataset.wrapped = 'true'
+            this.stop()
+            return
+          }
+        }
+        if (elapsed < 1.5) requestAnimationFrame(sample)
+      }
+      sample()
+    }
+  })
+  await page.goto('/')
+  await page.getByLabel('닉네임').click()
+  await expect(page.locator('html')).toHaveAttribute('data-wrapped', 'true')
+  await expect(page.locator('html')).toHaveAttribute('data-loops', '2')
+})
