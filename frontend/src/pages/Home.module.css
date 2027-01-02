@@ -38,12 +38,9 @@
   padding: 0;
   min-width: 0;
 }
-.tabs,
-.options {
+.tabs {
   display: flex;
   color: #161a21;
-}
-.tabs {
   height: 58.09px;
   border-radius: 14px;
   padding: 5px;
@@ -80,27 +77,26 @@
   color: #526372;
   font: 400 14px/20px var(--font);
 }
-.options {
-  gap: 12px;
-  margin-top: 8.68px;
-}
-.options button {
-  flex: 1;
-  background: #f3f5f8;
-  border-radius: 13px;
-  height: 52px;
-}
-.options button[aria-pressed='true'] {
-  box-shadow: inset 0 0 0 1px #161a21;
-}
+.quick,
 .submit {
   width: 100%;
+  height: 62px;
   border-radius: 13px;
+  font: var(--label);
+}
+.quick {
+  background: var(--table);
+  color: white;
+  margin-top: 24px;
+}
+.submit {
+  margin-top: 16px;
   background: #161a21;
   color: white;
-  height: 62px;
-  margin-top: 36px;
-  font: var(--label);
+}
+.quick + .submit {
+  background: #f3f5f8;
+  color: #18252b;
 }
 .entry label + .submit {
   margin-top: -3.5px;
@@ -121,8 +117,8 @@
   .entry label {
     margin-bottom: 26px;
   }
-  .submit {
-    margin-top: 26px;
+  .quick {
+    margin-top: 14px;
   }
 }
 
@@ -177,26 +173,19 @@
     height: 48px;
     font: var(--strong);
   }
-  .entry input,
-  .options button {
+  .entry input {
     height: 48px;
     margin-top: 5px;
   }
-  .options {
-    margin-top: 0;
-    gap: 8px;
-  }
+  .quick,
   .submit {
-    margin-top: 28px;
     height: 54px;
+    margin-top: 12px;
   }
 }
 @media (max-width: 360px) {
   .entry {
     padding: 15px;
-  }
-  .options button {
-    font-size: 14px;
   }
 }
 @media (min-width: 710px) and (max-width: 959px) and (orientation: landscape) {

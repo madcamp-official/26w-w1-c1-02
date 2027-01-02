@@ -3,7 +3,7 @@ import { ApiError } from './errors.ts'
 import { startGame } from './games.ts'
 import { completePhase, shareRumor } from './phases.ts'
 import { getReview } from './review.ts'
-import { createRoom, joinRoom, leaveRoom, parseNickname } from './rooms.ts'
+import { createRoom, joinRoom, leaveRoom, parseNickname, quickJoin } from './rooms.ts'
 import { getState } from './state.ts'
 import { trade } from './trades.ts'
 
@@ -27,6 +27,10 @@ app.post('/api/rooms', async (req, res) => {
     throw new ApiError(400, '라운드 시간은 120초 또는 30초만 고를 수 있어요')
   }
   res.status(201).json(await createRoom(nickname, roundSeconds))
+})
+
+app.post('/api/rooms/quick', async (req, res) => {
+  res.status(201).json(await quickJoin(parseNickname(req.body?.nickname)))
 })
 
 app.post('/api/rooms/:code/players', async (req, res) => {

@@ -3,7 +3,7 @@
 ## **1. 공통 규칙**
 
 - 데이터는 JSON으로 주고받는다.
-- **방 만들기와 방 참가를 뺀 모든 요청**은 헤더에 토큰을 넣는다.
+- **방 만들기, 빠른 참가, 코드 참가를 뺀 모든 요청**은 헤더에 토큰을 넣는다.
 
 ```json
 Authorization: Bearer {token}
@@ -54,6 +54,7 @@ Authorization: Bearer {token}
 | **번호** | **기능** | **Method** | **주소** | **기능 ID** | **토큰** |
 | --- | --- | --- | --- | --- | --- |
 | 1 | 방 만들기 | POST | `/api/rooms` | F01 | X |
+| 1a | 빠른 참가 | POST | `/api/rooms/quick` | F01, F02 | X |
 | 2 | 방 참가 | POST | `/api/rooms/:code/players` | F02 | X |
 | 3 | 게임 시작 | POST | `/api/rooms/:code/start` | F03, F14 | O |
 | 4 | 상태 조회 | GET | `/api/rooms/:code/state` | F04~F13, F16, F18 | O |
@@ -65,7 +66,7 @@ Authorization: Bearer {token}
 
 **사용 순서**
 
-1. 방 만들기 또는 방 참가 → 방 코드, `playerId`, `token` 저장
+1. 비밀방 만들기, 빠른 참가 또는 코드 참가 → 방 코드, `playerId`, `token` 저장
 2. 상태 조회를 1초마다 반복
 3. 방장이 게임 시작
 4. 소문 공유 → 소문 확인 후 단계 완료 → 매수·매도 → 단계 완료 → 결과 확인 후 단계 완료
@@ -74,7 +75,9 @@ Authorization: Bearer {token}
 
 ## **3. API 상세**
 
-### **1) 방 만들기**
+### **1) 비밀방 만들기**
+
+항상 비밀방을 만든다. 프론트에서는 기본 120초로 요청하며 기존 30초 요청도 지원한다.
 
 **`POST /api/rooms`**
 
@@ -96,6 +99,19 @@ Authorization: Bearer {token}
 | **에러** | **언제** |
 | --- | --- |
 | 400 | 닉네임이나 라운드 시간이 잘못됨 |
+
+### **1a) 빠른 참가**
+
+**`POST /api/rooms/quick`**
+
+```json
+{ "nickname": "지민" }
+```
+
+- 닉네임은 앞뒤 공백을 제거한 후 1~10자여야 한다. 잘못된 입력에는 400을 반환한다.
+- 대기 중인 공개방 중 실제 참가자가 1~3명인 가장 오래된 방에 참가한다. 2분 이상 응답이 없는 참가자와 봇은 제외한다.
+- 대상이 없으면 120초 공개방을 만들고 요청자가 방장이 된다. 방장이 게임을 시작한다.
+- 생성과 참가 모두 201과 함께 방 만들기와 같은 형식으로 `code`, `playerId`, `token`을 반환한다.
 
 ### **2) 방 참가**
 
@@ -146,13 +162,14 @@ Authorization: Bearer {token}
 
 **`GET /api/rooms/:code/state`**
 
-요청 값은 없다. 프론트가 1초마다 부른다. (풀링 방식)
+요청 값은 없다. 프론트가 1초마다 부른다. 모든 상태에서 `isPublic`은 공개방이면 `true`, 비밀방이면 `false`다.
 
 **응답 (200):** 1라운드에 온누리제약 10주를 산 직후의 예시다. 짧게 줄였으며 실제로는 참가자, 회사, 소문이 각각 4개씩 들어간다.
 
 ```json
 {
   "status": "PLAYING",
+  "isPublic": false,
   "roundSeconds": 120,
   "round": 1,
   "phase": "TRADE",

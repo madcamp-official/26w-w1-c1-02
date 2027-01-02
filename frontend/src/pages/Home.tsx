@@ -18,7 +18,6 @@ export function Home() {
   const [joining, setJoining] = useState(false)
   const [nickname, setNickname] = useState('')
   const [code, setCode] = useState('')
-  const [roundSeconds, setSeconds] = useState<30 | 120>(120)
   const [error, setError] = useState(
     state?.expired ? '참가 정보가 없어요. 방에 다시 입장해 주세요.' : '',
   )
@@ -30,15 +29,19 @@ export function Home() {
     },
     onError: (e) => setError(errorMessage(e)),
   })
-  function submit(event: FormEvent) {
-    event.preventDefault()
+  const matching = entry.isPending && 'quick' in entry.variables && entry.variables.quick
+  function enter(quick = false) {
     if (entry.isPending) return
     const name = nickname.trim()
     if (!name || Array.from(name).length > 10) return setError('닉네임을 1~10자로 입력해 주세요.')
     if (joining && !/^[A-Z0-9]{6}$/.test(code))
       return setError('영문과 숫자로 된 방 코드 6자리를 입력해 주세요.')
     setError('')
-    entry.mutate(joining ? { nickname: name, code } : { nickname: name, roundSeconds })
+    entry.mutate(joining ? { nickname: name, code } : { nickname: name, quick })
+  }
+  function submit(event: FormEvent) {
+    event.preventDefault()
+    enter()
   }
   return (
     <>
@@ -58,7 +61,7 @@ export function Home() {
           <form onSubmit={submit} className={styles.entry} onChange={() => setError('')}>
             <fieldset disabled={entry.isPending}>
               <div className={styles.tabs} role="group" aria-label="입장 방식">
-                {['방 만들기', '참가하기'].map((label, i) => (
+                {['새 게임', '참가하기'].map((label, i) => (
                   <button
                     type="button"
                     key={label}
@@ -92,27 +95,16 @@ export function Home() {
                   />
                 </label>
               ) : (
-                <div role="group" aria-label="라운드 시간">
-                  라운드 시간
-                  <div className={styles.options}>
-                    {([120, 30] as const).map((time) => (
-                      <button
-                        type="button"
-                        key={time}
-                        aria-pressed={time === roundSeconds}
-                        onClick={() => {
-                          setSeconds(time)
-                          setError('')
-                        }}
-                      >
-                        {time === 120 ? '기본 2분' : '빠르게 30초'}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+                <button type="button" className={styles.quick} onClick={() => enter(true)}>
+                  {matching ? '매칭 중…' : '빠른 참가'}
+                </button>
               )}
               <button className={styles.submit} type="submit">
-                {entry.isPending ? '입장 중…' : joining ? '참가하기' : '방 만들기'}
+                {entry.isPending && !matching
+                  ? '입장 중…'
+                  : joining
+                    ? '코드로 참가하기'
+                    : '비밀방 만들기'}
               </button>
               {error && <p role="alert">{error}</p>}
             </fieldset>

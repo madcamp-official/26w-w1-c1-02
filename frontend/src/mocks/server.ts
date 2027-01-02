@@ -18,6 +18,7 @@ type Member = Player & {
   checked: boolean
 }
 type Room = {
+  isPublic: boolean
   players: Member[]
   screen: Screen
   since: number
@@ -171,7 +172,7 @@ function state(room: Room, member: Member): RoomState {
       hasLeft,
     }),
   )
-  const base = { players, roundSeconds: room.roundSeconds }
+  const base = { players, isPublic: room.isPublic, roundSeconds: room.roundSeconds }
   const screen = room.screen
   if (screen === 'LOBBY') return { ...base, status: screen, phase: null, me: null }
   const { stocks, ranking, round, result } = room.match
@@ -217,20 +218,28 @@ function state(room: Room, member: Member): RoomState {
   }
 }
 
-async function entry(request: Request, code?: string) {
+async function entry(request: Request, code?: string, quick = false) {
   const body = (await request.json()) as { nickname?: string; roundSeconds?: number }
   const nickname = typeof body?.nickname === 'string' ? body.nickname.trim() : ''
   if (!nickname || Array.from(nickname).length > 10)
     return fail(400, '닉네임을 1~10자로 입력해 주세요.')
   cleanup()
+  if (quick) {
+    for (const [roomCode, room] of rooms) {
+      if (room.isPublic && room.screen === 'LOBBY' && room.players.length < 4) {
+        return HttpResponse.json({ code: roomCode, ...add(room, nickname) }, { status: 201 })
+      }
+    }
+  }
   if (!code) {
-    const { roundSeconds } = body
+    const roundSeconds = quick ? 120 : body.roundSeconds
     if (roundSeconds !== 120 && roundSeconds !== 30)
       return fail(400, '라운드 시간을 선택해 주세요.')
     do {
       code = crypto.randomUUID().slice(0, 6).toUpperCase()
     } while (rooms.has(code))
     const room: Room = {
+      isPublic: quick,
       match: newMatch(),
       players: [],
       screen: 'LOBBY',
@@ -252,6 +261,7 @@ async function entry(request: Request, code?: string) {
 
 const handlers = [
   http.post('*/api/rooms', ({ request }) => entry(request)),
+  http.post('*/api/rooms/quick', ({ request }) => entry(request, undefined, true)),
   http.post('*/api/rooms/:code/players', ({ request, params }) =>
     entry(request, String(params.code)),
   ),

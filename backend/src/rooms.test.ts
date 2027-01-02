@@ -85,6 +85,7 @@ test('a joined player appears in the lobby without leaking tokens', { skip }, as
   const common = { isBot: false, isConnected: true, hasLeft: false }
   assert.deepEqual(state.body, {
     status: 'LOBBY',
+    isPublic: false,
     roundSeconds: 120,
     round: null,
     phase: null,
@@ -723,3 +724,61 @@ test('many rooms can trade at the same moment', { skip }, async () => {
     rooms.map(() => 201),
   )
 })
+
+test(
+  'quick join fills public lobbies atomically and ignores private and playing rooms',
+  { skip },
+  async (t) => {
+    const [open] = await pool.query<RowDataPacket[]>(
+      "SELECT id FROM rooms WHERE is_public AND status='LOBBY' AND EXISTS (SELECT 1 FROM players WHERE room_id=rooms.id AND NOT has_left AND NOT is_bot AND last_seen_at >= UTC_TIMESTAMP() - INTERVAL 2 MINUTE)",
+    )
+    if (open.length) return t.skip('사용 중인 공개 대기실이 있어 매칭 테스트를 건너뜁니다')
+    const privateHost = await createRoom()
+    assert.equal((await post('/quick', { nickname: '  ' })).status, 400)
+    const match = async (nickname: string) => {
+      const { status, body } = await post('/quick', { nickname })
+      assert.equal(status, 201)
+      assert.notEqual(body.code, privateHost.code)
+      return body as { code: string; token: string; playerId: number }
+    }
+    const entrants = await Promise.all(Array.from({ length: 5 }, (_, i) => match('매칭' + i)))
+    const rooms = [...new Set(entrants.map((p) => p.code))]
+    assert.equal(rooms.length, 2)
+    const groups = rooms
+      .map((code) => entrants.filter((p) => p.code === code))
+      .sort((a, b) => a.length - b.length)
+    assert.deepEqual(
+      groups.map((g) => g.length),
+      [1, 4],
+    )
+    for (const group of groups) {
+      const { code, token } = group[0]
+      const { body } = await getState(code, token)
+      assert.equal(body.isPublic, true)
+      assert.equal(body.roundSeconds, 120)
+      assert.deepEqual(
+        body.players.map((p: { playerId: number }) => p.playerId).sort(),
+        group.map((p) => p.playerId).sort(),
+      )
+      assert.equal(body.players.filter((p: { isHost: boolean }) => p.isHost).length, 1)
+      codes.push(code)
+    }
+    const sole = groups[0][0]
+    assert.equal((await start(sole.code, sole.token)).status, 200)
+    const next = await match('다음')
+    assert.ok(!rooms.includes(next.code))
+    codes.push(next.code)
+    await Promise.all([match('가'), match('나')])
+    const [invite, quick] = await Promise.all([
+      post('/' + next.code + '/players', { nickname: '초대' }),
+      match('경합'),
+    ])
+    assert.equal((await getState(next.code, next.token)).body.players.length, 4)
+    if (quick.code === next.code) assert.equal(invite.status, 409)
+    else {
+      assert.equal(invite.status, 201)
+      codes.push(quick.code)
+    }
+    assert.equal((await getState(privateHost.code, privateHost.token)).body.players.length, 1)
+  },
+)

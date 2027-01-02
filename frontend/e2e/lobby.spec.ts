@@ -3,7 +3,6 @@ import { test, expect, type Page } from '@playwright/test'
 async function create(page: Page) {
   await page.goto('/')
   await page.getByLabel('닉네임').fill('지민')
-  await page.getByText('빠르게 30초').click()
   await page.locator('button[type=submit]').click()
   await expect(page.getByRole('heading')).toHaveText('대기실')
   return page.url().split('/').pop()!
@@ -25,7 +24,7 @@ test('독립된 두 브라우저에서 방장 승계와 봇 충원, 시작 후 �
   await expect(copied).toHaveCSS('color', 'rgb(6, 63, 51)')
   const guest = await browser.newPage()
   await join(guest, code, '여우')
-  await expect(guest.getByText(/30초 × 6라운드/)).toBeVisible()
+  await expect(guest.getByText(/2분 × 6라운드/)).toBeVisible()
   await expect(guest.getByRole('button', { name: '게임 시작' })).toHaveCount(0)
   await expect(page.getByText('여우')).toBeVisible()
   await page.goBack()
@@ -92,4 +91,39 @@ test('복기 중 방장이 다시 시작하면 새 판으로 합류한다', asyn
   await expect(guest.getByRole('heading', { level: 1 })).toHaveText('정보 공유')
   await expect(guest).toHaveURL('/rooms/' + code)
   await guest.close()
+})
+
+test('빠른 참가는 코드로 만든 비밀방을 건너뛰고 같은 공개방에 들어간다', async ({
+  page,
+  browser,
+}) => {
+  const privateCode = await create(page)
+  await expect(page.getByText(/^비밀방/)).toBeVisible()
+  const first = await browser.newPage()
+  const second = await browser.newPage({ viewport: { width: 390, height: 844 } })
+  try {
+    for (const [tab, name] of [
+      [first, '수달'],
+      [second, '토끼'],
+    ] as const) {
+      await tab.goto('/')
+      await expect(tab.getByText('라운드 시간')).toHaveCount(0)
+      const quick = tab.getByRole('button', { name: '빠른 참가' })
+      await quick.click()
+      await expect(tab.getByRole('alert')).toContainText('닉네임')
+      await tab.getByLabel('닉네임').fill(name)
+      await quick.click()
+      await expect(tab.getByText(/^공개방/)).toBeVisible()
+    }
+    expect(first.url()).not.toContain(privateCode)
+    expect(second.url()).toBe(first.url())
+    await expect(first.getByText('토끼')).toBeVisible()
+    await expect(second.getByRole('button', { name: '게임 시작' })).toHaveCount(0)
+    await expect(page.getByText(/1 \/ 4/)).toBeVisible()
+    await first.getByRole('button', { name: '게임 시작' }).click()
+    await expect(second.getByRole('heading', { name: '정보 공유' })).toBeVisible()
+  } finally {
+    await first.close()
+    await second.close()
+  }
 })

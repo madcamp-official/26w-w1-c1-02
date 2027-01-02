@@ -5,12 +5,14 @@ export function WaitingRoom({
   players,
   session,
   seconds,
+  isPublic,
   host,
   start,
   pending,
 }: {
   players: Player[]
   session: Session
+  isPublic: boolean
   seconds: number
   host: boolean
   start: () => void
@@ -29,7 +31,9 @@ export function WaitingRoom({
     <section className={styles.lobby}>
       <div className={styles.row}>
         <h1>대기실</h1>
-        <p>프로젝트 폴라&emsp;·&emsp;{seconds === 120 ? '2분' : '30초'} × 6라운드</p>
+        <p>
+          {isPublic ? '공개방' : '비밀방'}&emsp;·&emsp;{seconds === 120 ? '2분' : '30초'} × 6라운드
+        </p>
       </div>
       <div className={styles.table}>
         {['♠', '♥', '♦', '♣'].map((suit, i) => (

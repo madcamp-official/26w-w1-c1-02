@@ -214,6 +214,7 @@ function ConnectedRoom({ session }: { session: Session }) {
                 session={session}
                 players={players}
                 seconds={data.roundSeconds}
+                isPublic={data.isPublic}
                 host={host}
                 start={() => start.mutate()}
                 pending={start.isPending || !!error || blocked}
