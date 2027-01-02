@@ -77,31 +77,44 @@ export async function readResult(connection: PoolConnection, round: RowDataPacke
     profits.set(holding.player_id, (profits.get(holding.player_id) ?? 0) + change)
   }
 
+  const events = await readEvents(connection, round.game_id, round.round_no)
+  return {
+    profits: [...profits].map(([playerId, profit]) => ({ playerId, profit })),
+    // 결과 화면에는 거짓 문장(falseText)이 필요 없어서 뺀다.
+    events: events.map(({ playerId, isTrue, trueText, effects }) => ({
+      playerId,
+      isTrue,
+      trueText,
+      effects,
+    })),
+  }
+}
+
+// 한 라운드의 사건 4개와 등락률, 누가 진실·거짓을 골랐는지 읽는다.
+export async function readEvents(connection: PoolConnection, gameId: number, roundNo: number) {
   const [events] = await connection.execute<RowDataPacket[]>(
-    `SELECT player_id, is_true, true_text, event_id
+    `SELECT player_id, is_true, true_text, false_text, event_id
      FROM rumors
      JOIN events ON events.id = event_id
      JOIN game_players ON game_players.id = game_player_id
-     WHERE round_id = ? ORDER BY player_id`,
-    [round.id],
+     WHERE events.game_id = ? AND round_no = ? ORDER BY player_id`,
+    [gameId, roundNo],
   )
   const [effects] = await connection.execute<RowDataPacket[]>(
     `SELECT event_id, company_id, change_rate
      FROM event_effects JOIN events ON events.id = event_id
      WHERE game_id = ? AND round_no = ? ORDER BY company_id`,
-    [round.game_id, round.round_no],
+    [gameId, roundNo],
   )
-  return {
-    profits: [...profits].map(([playerId, profit]) => ({ playerId, profit })),
-    events: events.map((event) => ({
-      playerId: event.player_id,
-      isTrue: Boolean(event.is_true),
-      trueText: event.true_text,
-      effects: effects
-        .filter((effect) => effect.event_id === event.event_id)
-        .map((effect) => ({ companyId: effect.company_id, changeRate: effect.change_rate })),
-    })),
-  }
+  return events.map((event) => ({
+    playerId: event.player_id as number,
+    isTrue: Boolean(event.is_true),
+    trueText: event.true_text as string,
+    falseText: event.false_text as string,
+    effects: effects
+      .filter((effect) => effect.event_id === event.event_id)
+      .map((effect) => ({ companyId: effect.company_id, changeRate: effect.change_rate })),
+  }))
 }
 
 // 게임 끝: 모두의 총자산과 순위를 저장하고 방을 끝난 상태로 바꾼다.
