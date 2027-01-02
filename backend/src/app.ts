@@ -1,10 +1,17 @@
-import express, { type ErrorRequestHandler } from 'express'
+import express, { type ErrorRequestHandler, type Request } from 'express'
 import { ApiError } from './errors.ts'
-import { createRoom, getState, joinRoom, leaveRoom, parseNickname } from './rooms.ts'
+import { startGame } from './games.ts'
+import { createRoom, joinRoom, leaveRoom, parseNickname } from './rooms.ts'
+import { getState } from './state.ts'
 
 export const app = express()
 
 app.use(express.json())
+
+// 헤더는 "Bearer {token}" 모양이므로 뒤쪽 토큰만 꺼낸다.
+function readToken(req: Request) {
+  return req.headers.authorization?.match(/^Bearer (.+)$/)?.[1]
+}
 
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok' })
@@ -24,15 +31,16 @@ app.post('/api/rooms/:code/players', async (req, res) => {
   res.status(201).json(await joinRoom(req.params.code, nickname))
 })
 
+app.post('/api/rooms/:code/start', async (req, res) => {
+  res.json(await startGame(req.params.code, readToken(req)))
+})
+
 app.get('/api/rooms/:code/state', async (req, res) => {
-  // 헤더는 "Bearer {token}" 모양이므로 뒤쪽 토큰만 꺼낸다.
-  const token = req.headers.authorization?.match(/^Bearer (.+)$/)?.[1]
-  res.json(await getState(req.params.code, token))
+  res.json(await getState(req.params.code, readToken(req)))
 })
 
 app.post('/api/rooms/:code/leave', async (req, res) => {
-  const token = req.headers.authorization?.match(/^Bearer (.+)$/)?.[1]
-  res.json(await leaveRoom(req.params.code, token))
+  res.json(await leaveRoom(req.params.code, readToken(req)))
 })
 
 app.use(() => {
