@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { botNames, planOrders, sentiment, sharesTruth } from './bots'
+import { botNames, pickBots, planOrders, sentiment, sharesTruth } from './bots'
 import { companies, initialPortfolio, execute } from './market'
 import { cards } from './scenarios'
 import { newMatch, settle } from './settlement'
@@ -17,7 +17,7 @@ const view = {
 }
 
 test('성향별 거짓말 확률 경계와 경쟁사에 미치는 반대 방향의 신호', () => {
-  for (const [i, threshold] of [0.65, 0.4, 0.25].entries()) {
+  for (const [i, threshold] of [0.65, 0.4, 0.25, 0.1, 0.55, 0.2].entries()) {
     expect(sharesTruth(botNames[i], () => threshold - 0.001)).toBe(false)
     expect(sharesTruth(botNames[i], () => threshold)).toBe(true)
   }
@@ -76,7 +76,7 @@ test('6라운드 동안 봇이 매도와 재투자를 하고 중복 정산으로
   const match = newMatch()
   const players = companies.map((_, i) => ({
     playerId: i + 1,
-    isBot: i > 0,
+    bot: i ? botNames[i - 1] : undefined,
     account: initialPortfolio(),
     shared: i % 2 === 0,
   }))
@@ -95,4 +95,65 @@ test('6라운드 동안 봇이 매도와 재투자를 하고 중복 정산으로
     if (round === 3) expect(players[2].account.holdings.some((h) => h.companyId === 3)).toBe(false)
   }
   expect(players.slice(1).every((p) => p.account.tradeCount > 1)).toBe(true)
+})
+
+test('사람의 닉네임과 겹치지 않게 4명까지 중복 없이 뽑는다', () => {
+  expect(pickBots(['지민'], () => 0.999)).toEqual(['부엉이', '상어', '거북이'])
+  expect(pickBots(['여우', '고래'], () => 0)).toEqual(['불개미', '거북이'])
+  expect(pickBots(['가', '나', '다', '라'])).toEqual([])
+})
+
+test('거북이는 종목당 30%로 분산하고 상어는 하락한 저평가 종목을 선호한다', () => {
+  const orders = planOrders({ ...view, bot: '거북이', clue: cards(1, 1).true.text }, neutral)
+  expect(orders.length).toBeGreaterThan(1)
+  const costs = orders.map((o) => o.quantity * companies[o.companyId - 1].price)
+  expect(Math.max(...costs)).toBeLessThanOrEqual(3000000)
+  expect(costs.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(6500000)
+  const shark = planOrders({ ...view, bot: '상어', clue: '' }, neutral)
+  expect(shark[0]).toEqual({ companyId: 2, quantity: 187, side: 'BUY' })
+})
+
+test('부엉이는 신뢰가 쌓인 발언을 더 크게 반영하고 반복된 거짓말은 반대로 해석한다', () => {
+  const decide = (past: boolean[], text: string) =>
+    planOrders(
+      {
+        ...view,
+        bot: '부엉이',
+        round: 4,
+        clue: '',
+        stocks: [companies[0]],
+        rumors: [{ playerId: 1, text }],
+        history: past.map((isTrue) => ({ playerId: 1, isTrue })),
+      },
+      neutral,
+    )
+  const pair = cards(2, 0)
+  expect(decide([true, true, true], pair.true.text)[0].quantity).toBeGreaterThan(
+    decide([], pair.true.text)[0].quantity,
+  )
+  expect(decide([false, false, false], pair.true.text)).toEqual([])
+  expect(decide([false, false, false], pair.false.text)[0].side).toBe('BUY')
+})
+
+test('새 봇은 좌석과 무관하게 자신의 전략으로 6라운드를 마친다', () => {
+  const match = newMatch()
+  const bots = pickBots(['지민'], () => 0.999)
+  const players = companies.map((_, i) => ({
+    playerId: i + 1,
+    bot: i ? bots[i - 1] : undefined,
+    account: initialPortfolio(),
+    shared: true,
+  }))
+  for (let round = 1; round <= 6; round++) {
+    match.round = round
+    const prices = match.stocks.map((s) => s.price)
+    settle(match, players)
+    const turtle = players[3].account
+    const positions = turtle.holdings.map((h) => h.quantity * prices[h.companyId - 1])
+    const assets = turtle.cash + positions.reduce((a, b) => a + b, 0)
+    expect(turtle.cash).toBeGreaterThanOrEqual(assets * 0.35)
+    for (const amount of positions) expect(amount).toBeLessThanOrEqual(assets * 0.3)
+  }
+  expect(match.ranking).toHaveLength(4)
+  expect(players.slice(1).every((p) => p.account.tradeCount > 0)).toBe(true)
 })

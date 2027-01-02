@@ -5,9 +5,10 @@ import type { Plugin } from 'vite'
 import type { RoomState, Screen, Player } from '../game/room'
 
 import { cards } from './scenarios'
-import { botNames, sharesTruth } from './bots'
+import { pickBots, sharesTruth, type Bot } from './bots'
 import { assets, newMatch, settle, type Match } from './settlement'
 type Member = Player & {
+  bot?: Bot
   account: Portfolio
   finishedTrading: boolean
   resultReady: boolean
@@ -27,7 +28,7 @@ type Room = {
 const rooms = new Map<string, Room>()
 const seconds = { SHARE: 20, CHECK: 40, TRADE: 40, RESULT: 20 }
 const fail = (status: number, message: string) => HttpResponse.json({ message }, { status })
-function add(room: Room, nickname: string, isBot = false) {
+function add(room: Room, nickname: string, bot?: Bot) {
   const player = {
     nickname,
     account: initialPortfolio(),
@@ -35,7 +36,8 @@ function add(room: Room, nickname: string, isBot = false) {
     resultReady: false,
     shared: null,
     checked: false,
-    isBot,
+    bot,
+    isBot: !!bot,
     playerId: room.nextId++,
     isHost: room.players.length === 0,
     hasLeft: false,
@@ -64,12 +66,12 @@ function cleanup() {
 function beginRound(room: Room) {
   room.screen = 'SHARE'
   room.match.result = null
-  room.players.forEach((p, i) => {
+  room.players.forEach((p) => {
     p.checked = false
     p.finishedTrading = false
     p.resultReady = false
     p.account.tradeCount = 0
-    p.shared = p.isBot ? sharesTruth(botNames[i - 1]) : p.hasLeft || !p.isConnected ? true : null
+    p.shared = p.bot ? sharesTruth(p.bot) : p.hasLeft || !p.isConnected ? true : null
   })
 }
 function select(room: Room, screen: Screen) {
@@ -90,7 +92,7 @@ function select(room: Room, screen: Screen) {
       room.screen = screen
       return
     }
-    while (room.players.length < 4) add(room, botNames[room.players.length - 1], true)
+    for (const bot of pickBots(room.players.map((p) => p.nickname))) add(room, bot, bot)
     if (screen !== 'SHARE') beginRound(room)
   }
   room.since = Date.now()

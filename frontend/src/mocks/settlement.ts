@@ -2,7 +2,7 @@ import { getRoundTitle } from '../game/roundTitle'
 import type { Company, Portfolio } from '../game/market'
 import type { Rank, ReviewRound, Result } from '../game/results'
 import { cards, explanations, effects } from './scenarios'
-import { botNames, planOrders } from './bots'
+import { type Bot, planOrders } from './bots'
 import { execute, companies } from './market'
 
 export function newMatch() {
@@ -15,7 +15,7 @@ export function newMatch() {
   }
 }
 export type Match = ReturnType<typeof newMatch>
-type Participant = { playerId: number; account: Portfolio; shared: boolean | null; isBot: boolean }
+type Participant = { playerId: number; account: Portfolio; shared: boolean | null; bot?: Bot }
 export function assets(player: Participant, stocks: Company[]) {
   return player.account.holdings.reduce(
     (sum, h) => sum + h.quantity * (stocks.find((c) => c.companyId === h.companyId)?.price ?? 0),
@@ -44,9 +44,9 @@ export function settle(match: Match, players: Participant[]) {
     r.events.map(({ playerId, isTrue }) => ({ playerId, isTrue })),
   )
   players.forEach((p, i) => {
-    if (!p.isBot) return
+    if (!p.bot) return
     const orders = planOrders({
-      bot: botNames[i - 1],
+      bot: p.bot,
       account: p.account,
       stocks,
       round,

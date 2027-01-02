@@ -1,13 +1,26 @@
 import { quote, type Company, type Order, type Portfolio } from '../game/market'
 import type { Rumor } from '../game/room'
 
-export const botNames = ['여우', '고래', '불개미'] as const
+export const botNames = ['여우', '고래', '불개미', '거북이', '상어', '부엉이'] as const
 const strategies = {
-  여우: { lie: 0.65, own: 80, rumor: 30, trust: 1.6, hot: -20, trend: 8, limit: 0.9 },
-  고래: { lie: 0.4, own: 100, rumor: 22, trust: 1, hot: -12, trend: 6, limit: 0.95 },
-  불개미: { lie: 0.25, own: 80, rumor: 35, trust: 0.6, hot: 16, trend: 24, limit: 0.9 },
+  여우: { lie: 0.65, own: 80, rumor: 30, trust: 1.6, hot: -20, cold: 20, trend: 8, limit: 0.9 },
+  고래: { lie: 0.4, own: 100, rumor: 22, trust: 1, hot: -12, cold: 20, trend: 6, limit: 0.95 },
+  불개미: { lie: 0.25, own: 80, rumor: 35, trust: 0.6, hot: 16, cold: -16, trend: 24, limit: 0.9 },
+  거북이: { lie: 0.1, own: 90, rumor: 18, trust: 1, hot: -25, cold: 12, trend: 4, limit: 0.65 },
+  상어: { lie: 0.55, own: 85, rumor: 20, trust: 0.8, hot: -35, cold: 38, trend: -14, limit: 0.9 },
+  부엉이: { lie: 0.2, own: 75, rumor: 48, trust: 2, hot: -10, cold: 10, trend: 0, limit: 0.85 },
 }
-type Bot = (typeof botNames)[number]
+export type Bot = (typeof botNames)[number]
+export function pickBots(players: string[], random = Math.random) {
+  const available = botNames.filter((name) => !players.includes(name))
+  const selected: Bot[] = []
+  while (players.length + selected.length < 4) {
+    const index = Math.floor(random() * available.length)
+    selected.push(available.splice(index, 1)[0])
+  }
+  return selected
+}
+
 export function sharesTruth(bot: Bot, random = Math.random) {
   return random() >= strategies[bot].lie
 }
@@ -63,15 +76,22 @@ export function planOrders(view: Decision, random = Math.random): Order[] {
     .map((stock) => {
       const own = sentiment(clue, stock.name)
       const news = sources.reduce((sum, s) => sum + s.weight * sentiment(s.text, stock.name), 0)
-      const mood = stock.mood === 'HOT' ? 1 : stock.mood === 'COLD' ? -1 : 0
       const trend = Math.sign(quote(stock).rate ?? 0)
       // In the last round premiums and discounts expire, even for momentum traders.
       const valuation =
-        round === 6 ? -25 : stock.mood === 'COLD' && bot !== '불개미' ? -20 : style.hot
+        stock.mood === 'HOT'
+          ? round === 6
+            ? -25
+            : style.hot
+          : stock.mood === 'COLD'
+            ? round === 6
+              ? 25
+              : style.cold
+            : 0
       const score =
         own * style.own +
         news * style.rumor +
-        mood * valuation +
+        valuation +
         trend * style.trend +
         (random() - 0.5) * 10
       const held = account.holdings.find((h) => h.companyId === stock.companyId)?.quantity ?? 0
@@ -87,7 +107,7 @@ export function planOrders(view: Decision, random = Math.random): Order[] {
   for (const { stock, held, score } of scored) {
     const target =
       score >= 70 ? style.limit : score >= 45 ? 0.6 : score >= 18 ? 0.35 : score >= 8 ? 0.1 : 0
-    const fraction = Math.min(remaining, target * risk)
+    const fraction = Math.min(remaining, target * risk, bot === '거북이' ? 0.3 : 1)
     remaining -= fraction
     const delta = Math.floor((assets * fraction) / stock.price) - held
     if (delta)
