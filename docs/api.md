@@ -13,6 +13,7 @@ Authorization: Bearer {token}
 - `:code`에는 6자리 방 코드를 넣는다. 예: `/api/rooms/F7K2W9/state`
 - 프론트에서 버튼을 막더라도 서버에서 한 번 더 확인한다.
 - 진실·거짓 문장은 프론트 코드에 적지 않고 API로만 보낸다.
+- 이 문서의 사건 예시는 회사 이름만 게임과 같은 가상 상황이다. 실제 시나리오와 관계없고 게임에 나오지 않는다.
 - 에러는 아래 모양으로 보내고, `message`에는 이유를 구체적으로 적는다.
 
 ```json
@@ -57,7 +58,7 @@ Authorization: Bearer {token}
 | 1a | 빠른 참가 | POST | `/api/rooms/quick` | F01, F02 | X |
 | 2 | 방 참가 | POST | `/api/rooms/:code/players` | F02 | X |
 | 3 | 게임 시작 | POST | `/api/rooms/:code/start` | F03, F14 | O |
-| 4 | 상태 조회 | GET | `/api/rooms/:code/state` | F04~F13, F16, F18 | O |
+| 4 | 상태 조회 | GET | `/api/rooms/:code/state` | F04~F13, F18 | O |
 | 5 | 소문 공유 | POST | `/api/rooms/:code/rumor` | F06 | O |
 | 6 | 매수·매도 | POST | `/api/rooms/:code/trades` | F08 | O |
 | 7 | 단계 완료 | POST | `/api/rooms/:code/ready` | F04 | O |
@@ -172,7 +173,7 @@ Authorization: Bearer {token}
   "isPublic": false,
   "roundSeconds": 120,
   "round": 1,
-  "roundTitle": "온누리제약, 신약 ‘폴라’ 개발 착수!",
+  "roundTitle": "네 회사 합동 가을 운동회 개막!",
   "phase": "TRADE",
   "remainingSeconds": 32,
   "readyCount": 2,
@@ -198,14 +199,14 @@ Authorization: Bearer {token}
   "myClue": {
     "sharedIsTrue": true,
     "true": {
-      "title": "8곳 참여",
-      "subtitle": "운송 물량 증가",
-      "text": "병원 **8곳**이 온누리제약의 폴라 신약 시험에 참여해 하늘배송의 운송 물량이 **늘었다.**"
+      "title": "줄다리기 1등",
+      "subtitle": "떡볶이 100인분 획득",
+      "text": "온누리제약과 하늘배송이 운동회 줄다리기에서 **1등**을 해 떡볶이 **100인분**을 받았다."
     },
     "false": {
-      "title": "2곳 참여",
-      "subtitle": "운송 물량 감소",
-      "text": "병원 **2곳**만 온누리제약의 폴라 신약 시험에 참여해 하늘배송의 운송 물량이 **줄었다.**"
+      "title": "줄다리기 꼴찌",
+      "subtitle": "떡볶이 획득 실패",
+      "text": "온누리제약과 하늘배송이 운동회 줄다리기에서 **꼴찌**를 해 떡볶이를 **한 접시도** 못 받았다."
     }
   },
   "companies": [
@@ -222,8 +223,8 @@ Authorization: Bearer {token}
   "rumors": [
     {
       "playerId": 1,
-      "text": "병원 **8곳**이 온누리제약의 폴라 신약 시험에 참여해 하늘배송의 운송 물량이 **늘었다.**",
-      "summary": "임상 **8곳 참여**로 하늘배송 운송 물량 증가"
+      "text": "온누리제약과 하늘배송이 운동회 줄다리기에서 **1등**을 해 떡볶이 **100인분**을 받았다.",
+      "summary": "온누리제약·하늘배송, 줄다리기 **1등**으로 떡볶이 획득"
     }
   ],
   "result": null,
@@ -268,15 +269,15 @@ Authorization: Bearer {token}
 
 ```json
 {
-  "profits": [{ "playerId": 1, "profit": 182400 }],
+  "profits": [{ "playerId": 1, "profit": 114000 }],
   "events": [
     {
       "playerId": 1,
       "isTrue": true,
-      "trueText": "병원 **8곳**이 온누리제약의 폴라 신약 시험에 참여해 하늘배송의 운송 물량이 **늘었다.**",
+      "trueText": "온누리제약과 하늘배송이 운동회 줄다리기에서 **1등**을 해 떡볶이 **100인분**을 받았다.",
       "effects": [
-        { "companyId": 3, "changeRate": 18 },
-        { "companyId": 4, "changeRate": 12 }
+        { "companyId": 3, "changeRate": 10 },
+        { "companyId": 4, "changeRate": 7 }
       ]
     }
   ]
@@ -345,7 +346,7 @@ Authorization: Bearer {token}
 
 | **에러** | **언제** |
 | --- | --- |
-| 400 | 수량이나 `side`가 잘못됨 |
+| 400 | 회사 번호, 수량이나 `side`가 잘못됨 |
 | 404 | 회사를 찾을 수 없음 |
 | 409 | 현금이나 보유 수량이 부족함 |
 | 409 | 거래 단계가 아니거나 이미 거래를 종료함 |
@@ -407,23 +408,23 @@ Authorization: Bearer {token}
   "rounds": [
     {
       "round": 1,
-      "title": "온누리제약, 신약 ‘폴라’ 개발 착수!",
-      "explanation": "참여 8곳 + 취소 2곳 = 10곳",
+      "title": "네 회사 합동 가을 운동회 개막!",
+      "explanation": "음정 45점 + 박자 50점 = 95점",
       "events": [
         {
           "playerId": 2,
           "isTrue": false,
-          "trueText": "온누리제약의 임상 취소가 **2곳**에 그쳐 한빛드론과 태산드론의 공동 정비 예산이 **늘었다.**",
-          "falseText": "온누리제약의 임상 취소가 **8곳**에 달해 한빛드론과 태산드론의 공동 정비 예산이 **삭감됐다.**",
+          "trueText": "한빛드론과 태산드론이 온누리제약 응원가로 노래자랑에 나가 **95점**을 받았다.",
+          "falseText": "한빛드론과 태산드론이 온누리제약 응원가로 노래자랑에 나가 **15점**을 받았다.",
           "effects": [
-            { "companyId": 1, "changeRate": 12 },
-            { "companyId": 2, "changeRate": 12 },
-            { "companyId": 3, "changeRate": 6 }
+            { "companyId": 1, "changeRate": 8 },
+            { "companyId": 2, "changeRate": 8 },
+            { "companyId": 3, "changeRate": 5 }
           ]
         }
       ],
       "prices": [
-        { "companyId": 3, "basePrice": 94240, "price": 94240, "correctionRate": 0 }
+        { "companyId": 3, "basePrice": 87400, "price": 87400, "correctionRate": 0 }
       ]
     }
   ]
@@ -440,11 +441,11 @@ Authorization: Bearer {token}
 | --- | --- |
 | 409 | 게임이 아직 끝나지 않음 |
 
-## **4. 연결 끊김 처리 (F13, F16)**
+## **4. 연결 끊김 처리 (F13)**
 
 | **언제** | **기준** | **처리** |
 | --- | --- | --- |
-| 게임 중 | 상태 조회가 10초 동안 안 옴 | `isConnected`를 `false`로 바꾸고 기다리지 않고 진행한다. 같은 `token`으로 다시 조회하면 이어서 참여한다 |
+| 게임 중 | 상태 조회가 10초 동안 안 옴 | `isConnected`를 `false`로 바꾸고 기다리지 않고 진행한다. 같은 `token`으로 다시 조회하면 이어서 참여한다. 프론트는 토큰을 탭 메모리에만 두므로 새로고침하면 이어서 참여할 수 없다 |
 | 대기실, 게임이 끝난 뒤 | 상태 조회가 2분 동안 안 옴 | 나가기와 똑같이 처리한다 |
 
 방을 만들거나 참가할 때 `last_seen_at`을 현재 시각으로 저장하고, 상태 조회가 올 때마다 갱신한다.
