@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Navigate, useBlocker, useNavigate, useOutletContext, useParams } from 'react-router'
 import type { RoomSession } from '../app/SessionRoot'
@@ -7,6 +7,8 @@ import { ApiError } from '../shared/api/request'
 import { Header, StatusBar } from '../shared/ui/Header'
 import { WaitingRoom } from '../features/lobby/WaitingRoom'
 import { roomAction, errorMessage } from '../features/lobby/api'
+import { Phase } from './Phase'
+import { useRoomClock } from '../game/useRoomClock'
 import styles from './RoomLayout.module.css'
 
 const Preview =
@@ -25,7 +27,32 @@ export function RoomLayout() {
 function ConnectedRoom({ session }: { session: Session }) {
   const query = roomQuery(session)
   const client = useQueryClient()
-  const { data, error } = useQuery(query)
+  const { data, error, dataUpdatedAt } = useQuery(query)
+  const playing = data?.status === 'PLAYING' ? data : undefined
+  const remaining = useRoomClock(playing?.remainingSeconds ?? 0, dataUpdatedAt)
+  const missing = playing?.players
+    .filter((p) => !p.isConnected && !p.hasLeft && !p.isBot)
+    .map((p) => p.nickname)
+  const phaseKey = playing && playing.round + '-' + playing.phase
+  const previous = useRef({ phase: phaseKey, updated: dataUpdatedAt })
+  const [intro, setIntro] = useState<string>()
+  useEffect(() => {
+    const last = previous.current
+    previous.current = { phase: phaseKey, updated: dataUpdatedAt }
+    if (
+      phaseKey &&
+      phaseKey !== last.phase &&
+      last.updated &&
+      dataUpdatedAt - last.updated < 3000 &&
+      document.visibilityState === 'visible'
+    )
+      setIntro(phaseKey)
+  }, [phaseKey, dataUpdatedAt])
+  useEffect(() => {
+    if (!intro) return
+    const id = window.setTimeout(() => setIntro(undefined), 850)
+    return () => clearTimeout(id)
+  }, [intro])
   const navigate = useNavigate()
   const expired = error instanceof ApiError && [401, 403, 404].includes(error.status)
   const blocker = useBlocker(
@@ -68,15 +95,29 @@ function ConnectedRoom({ session }: { session: Session }) {
   return (
     <>
       <Header finished={screen === 'FINISHED' && !waiting} onExit={exit} />
-      {error && <p role="alert">연결을 확인하고 있어요. 잠시만 기다려 주세요.</p>}
+      {error && (
+        <p className={styles.notice} role="alert">
+          연결을 확인하고 있어요. 잠시만 기다려 주세요.
+        </p>
+      )}
       {!data && !error && <p role="status">방에 연결하고 있어요.</p>}
       {data?.status === 'PLAYING' && (
         <StatusBar
           round={data.round}
-          seconds={data.remainingSeconds}
+          seconds={remaining}
           asset={data.me?.totalAsset}
           trading={data.phase === 'TRADE'}
         />
+      )}
+      {!error && missing && missing.length > 0 && (
+        <p className={styles.notice} role="status">
+          {missing.join(', ')} 님의 연결이 끊겼어요.
+        </p>
+      )}
+      {playing && intro === phaseKey && playing.phase !== 'RESULT' && (
+        <div data-phase-intro="" className={styles.intro} aria-hidden="true">
+          {screens[playing.phase]}
+        </div>
       )}
       {data && screen && (
         <main>
@@ -92,6 +133,13 @@ function ConnectedRoom({ session }: { session: Session }) {
               />
               {start.error && <p role="alert">{errorMessage(start.error)}</p>}
             </>
+          ) : playing && (playing.phase === 'SHARE' || playing.phase === 'CHECK') ? (
+            <Phase
+              key={phaseKey}
+              session={session}
+              state={playing}
+              locked={!!error || remaining === 0 || blocked}
+            />
           ) : (
             <div className={styles.center}>
               <h1>{screens[screen]}</h1>

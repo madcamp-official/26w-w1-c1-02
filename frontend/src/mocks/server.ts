@@ -2,7 +2,8 @@ import { http, HttpResponse, getResponse } from 'msw'
 import type { Plugin } from 'vite'
 import type { RoomState, Screen, Player } from '../game/room'
 
-type Member = Player & { token: string; lastSeen: number }
+import { clues } from './clues'
+type Member = Player & { token: string; lastSeen: number; shared: boolean | null; checked: boolean }
 type Room = {
   players: Member[]
   screen: Screen
@@ -12,11 +13,13 @@ type Room = {
   lastParticipantId?: number
 }
 const rooms = new Map<string, Room>()
-const seconds = { SHARE: 16, CHECK: 28, TRADE: 10, RESULT: 18 }
+const seconds = { SHARE: 20, CHECK: 40, TRADE: 40, RESULT: 20 }
 const fail = (status: number, message: string) => HttpResponse.json({ message }, { status })
 function add(room: Room, nickname: string, isBot = false) {
   const player = {
     nickname,
+    shared: null,
+    checked: false,
     isBot,
     playerId: room.nextId++,
     isHost: room.players.length === 0,
@@ -31,10 +34,10 @@ function add(room: Room, nickname: string, isBot = false) {
 function cleanup() {
   for (const [code, room] of rooms) {
     const idle = room.screen === 'LOBBY' || room.screen === 'FINISHED'
-    room.players = room.players.filter(
-      (p) => p.isBot || Date.now() - p.lastSeen < (idle ? 120000 : 3600000),
+    room.players = room.players.filter((p) =>
+      idle ? !p.hasLeft && !p.isBot && Date.now() - p.lastSeen < 120000 : true,
     )
-    const host = room.players.find((p) => !p.isBot)
+    const host = room.players.find((p) => !p.isBot && !p.hasLeft)
     if (!host) rooms.delete(code)
     else host.isHost = true
   }
@@ -43,12 +46,48 @@ function select(room: Room, screen: Screen) {
   if (screen === 'FINISHED') room.lastParticipantId = room.nextId - 1
   room.screen = screen
   room.since = Date.now()
-  room.players = room.players.filter((p) => !p.isBot)
-  if (screen !== 'LOBBY')
-    while (room.players.length < 4) add(room, '봇 ' + (room.players.length + 1), true)
+  if (screen === 'LOBBY' || screen === 'SHARE')
+    room.players = room.players.filter((p) => !p.isBot && !p.hasLeft)
+  if (screen !== 'LOBBY' && screen !== 'FINISHED')
+    while (room.players.length < 4)
+      add(room, ['여우', '고래', '불개미'][room.players.length - 1], true)
+  room.players.forEach((p, i) => {
+    p.checked = false
+    if (screen === 'SHARE' || screen === 'LOBBY') p.shared = p.isBot ? i !== 1 : null
+    else p.shared ??= true
+  })
 }
 
-function state(room: Room, playerId: number): RoomState {
+function ready(p: Member, screen: Screen) {
+  return (
+    p.isBot ||
+    !p.isConnected ||
+    (screen === 'SHARE' ? p.shared !== null : screen === 'CHECK' && p.checked)
+  )
+}
+function duration(room: Room, phase: keyof typeof seconds) {
+  return (seconds[phase] * room.roundSeconds) / 120
+}
+// Resolve deadlines on the server before accepting any write, even after a suspended tab resumes.
+function advance(room: Room) {
+  const now = Date.now()
+  if (room.screen === 'LOBBY' || room.screen === 'FINISHED') return
+  for (const p of room.players) {
+    p.isConnected = !p.hasLeft && (p.isBot || now - p.lastSeen < 10000)
+    if (!p.isConnected) p.shared ??= true
+  }
+  while (room.screen === 'SHARE' || room.screen === 'CHECK') {
+    const deadline = room.since + duration(room, room.screen) * 1000
+    if (now < deadline && !room.players.every((p) => ready(p, room.screen))) break
+    room.players.forEach((p) => {
+      p.shared ??= true
+    })
+    room.screen = room.screen === 'SHARE' ? 'CHECK' : 'TRADE'
+    room.since = Math.min(now, deadline)
+  }
+}
+function state(room: Room, member: Member): RoomState {
+  const playerId = member.playerId
   const players = room.players.map(
     ({ nickname, playerId, isHost, isBot, isConnected, hasLeft }) => ({
       nickname,
@@ -69,13 +108,33 @@ function state(room: Room, playerId: number): RoomState {
       phase: null,
       me: playerId > (room.lastParticipantId ?? 0) ? null : { playerId, totalAsset: 12348000 },
     }
+  const pair = clues[room.players.indexOf(member)]
+  const rumors =
+    screen === 'SHARE'
+      ? []
+      : room.players.map((p, i) => {
+          const card = clues[i][p.shared === false ? 'false' : 'true']
+          return { playerId: p.playerId, text: card.text, summary: card.summary }
+        })
+  // Chat order follows the PC design, independently of seat order.
+  if (rumors.length >= 2) rumors.splice(0, 2, rumors[1], rumors[0])
   return {
     ...base,
     status: 'PLAYING',
     phase: screen,
     round: 1,
-    remainingSeconds: Math.max(0, seconds[screen] - Math.floor((Date.now() - room.since) / 1000)),
-    me: { playerId, totalAsset: screen === 'RESULT' ? 10182400 : 10000000 },
+    remainingSeconds: Math.max(
+      0,
+      duration(room, screen) - Math.floor((Date.now() - room.since) / 1000),
+    ),
+    readyCount: room.players.filter((p) => !p.hasLeft && ready(p, screen)).length,
+    myClue: { true: pair.true, false: pair.false, sharedIsTrue: member.shared },
+    rumors,
+    me: {
+      playerId,
+      isReady: ready(member, screen),
+      totalAsset: screen === 'RESULT' ? 10182400 : 10000000,
+    },
   }
 }
 
@@ -111,22 +170,44 @@ const handlers = [
   http.post('*/api/rooms/:code/players', ({ request, params }) =>
     entry(request, String(params.code)),
   ),
-  http.all('*/api/rooms/:code/:action', ({ request, params }) => {
+  http.all('*/api/rooms/:code/:action', async ({ request, params }) => {
+    const body = request.body
+      ? ((await request.json()) as { isTrue?: boolean; phase?: string })
+      : {}
     cleanup()
     const room = rooms.get(String(params.code))
     if (!room) return fail(404, '방을 찾을 수 없어요.')
     const me = room.players.find(
-      (p) => !p.isBot && request.headers.get('authorization') === 'Bearer ' + p.token,
+      (p) => !p.hasLeft && !p.isBot && request.headers.get('authorization') === 'Bearer ' + p.token,
     )
     if (!me) return fail(401, '참가 정보가 없어요.')
+    advance(room)
     me.lastSeen = Date.now()
+    me.isConnected = true
     if (request.method === 'GET' && params.action === 'state')
-      return HttpResponse.json(state(room, me.playerId))
+      return HttpResponse.json(state(room, me))
     if (request.method !== 'POST') return fail(405, '지원하지 않는 요청이에요.')
     if (params.action === 'leave') {
-      room.players = room.players.filter((p) => p !== me)
+      me.hasLeft = true
+      me.isHost = false
+      advance(room)
       cleanup()
-      return HttpResponse.json({ ok: true })
+      return HttpResponse.json({ hasLeft: true })
+    }
+    if (params.action === 'rumor') {
+      if (typeof body?.isTrue !== 'boolean') return fail(400, '카드를 선택해 주세요.')
+      if (room.screen !== 'SHARE' || me.shared !== null)
+        return fail(409, '이미 공유했거나 정보 공유가 끝났어요.')
+      me.shared = body.isTrue
+      advance(room)
+      return HttpResponse.json({ isTrue: me.shared, isReady: true })
+    }
+    if (params.action === 'ready') {
+      if (body?.phase !== 'CHECK' || room.screen !== 'CHECK' || me.checked)
+        return fail(409, '이미 완료했거나 소문 확인이 끝났어요.')
+      me.checked = true
+      advance(room)
+      return HttpResponse.json({ isReady: true })
     }
     if (!me.isHost) return fail(403, '방장만 시작할 수 있어요.')
     if (params.action === 'start') {

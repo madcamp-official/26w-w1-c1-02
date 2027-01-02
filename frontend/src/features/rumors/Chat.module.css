@@ -1,0 +1,116 @@
+.chat {
+  background: white;
+  width: min(1020px, 100%);
+  margin: auto;
+  border-radius: 24px;
+  color: #18252b;
+  height: min(610px, 100%);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.heading {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 76px;
+  padding: 0 30px;
+  border-bottom: 1px solid #f3f5f8;
+  font: 700 24px/34px var(--font);
+}
+.heading svg {
+  color: var(--table);
+}
+.heading small {
+  font: var(--label);
+  color: #535c69;
+}
+.chat ol {
+  overflow: auto;
+  list-style: none;
+  padding: 20px 32px 30px 30px;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  outline-offset: -4px;
+}
+.chat li {
+  position: relative;
+  padding-left: 62px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  --bubble: #f2f4f7;
+}
+.chat li > span {
+  position: absolute;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #e3f1ec;
+  color: var(--table);
+  font: var(--emphasis);
+}
+.chat b {
+  color: #253b48;
+  font: var(--strong);
+}
+.chat p {
+  background: var(--bubble);
+  position: relative;
+  margin: 0;
+  max-width: 460px;
+  border-radius: 15px;
+  padding: 11px 18px;
+  font: var(--reading);
+  letter-spacing: var(--tracking);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  color: #161a21;
+}
+.chat p::before {
+  content: '';
+  position: absolute;
+  top: 5px;
+  left: -10px;
+  width: 13px;
+  height: 15px;
+  background: var(--bubble);
+  clip-path: polygon(0 0, 100% 16%, 100% 100%);
+}
+.chat li[data-mine='true'] {
+  --bubble: var(--table);
+  align-items: flex-end;
+}
+.chat li[data-mine='true'] p {
+  color: white;
+}
+.chat li[data-mine='true'] p::before {
+  left: auto;
+  right: -10px;
+  transform: scaleX(-1);
+}
+@media (max-height: 870px) {
+  .heading {
+    min-height: 54px;
+  }
+  .chat ol {
+    padding-block: 12px;
+    gap: 7px;
+  }
+  .chat li {
+    gap: 3px;
+  }
+  .chat p {
+    font-size: 18px;
+    line-height: 25px;
+    padding-block: 8px;
+    max-width: 520px;
+  }
+}

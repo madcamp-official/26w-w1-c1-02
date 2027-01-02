@@ -31,6 +31,9 @@ for (const [width, height] of [
       })
       expect((await page.getByRole('timer').boundingBox())?.x).toBe(242)
     }
+    await expect(page.getByRole('radio', { name: '진실' })).toBeVisible()
+    await expect(page.locator('[data-phase-intro]')).toHaveCount(0)
+    await capture('share')
     await page.keyboard.press('Shift+d')
     for (const [value, title] of Object.entries({
       CHECK: '소문 확인',
@@ -42,6 +45,10 @@ for (const [width, height] of [
       await page.getByRole('combobox').selectOption(value)
       await expect(page.getByRole('heading')).toHaveText(title)
       expect(page.url()).toBe(url)
+      if (value === 'CHECK') {
+        await expect(page.locator('[data-phase-intro]')).toHaveCount(0)
+        await capture('check')
+      }
       if (value === 'TRADE') {
         await capture('trade')
         if (width === 1440)

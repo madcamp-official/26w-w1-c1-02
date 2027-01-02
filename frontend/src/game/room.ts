@@ -20,14 +20,24 @@ export type Player = {
   isBot: boolean
   hasLeft: boolean
 }
-export type RoomState = {
-  roundSeconds: 30 | 120
-  players: Player[]
-  me: { playerId: number; totalAsset: number } | null
-} & (
-  | { status: 'LOBBY' | 'FINISHED'; phase: null }
-  | { status: 'PLAYING'; phase: Phase; round: number; remainingSeconds: number }
-)
+export type Card = { title: string; subtitle: string; text: string }
+export type Clue = { true: Card; false: Card; sharedIsTrue: boolean | null }
+export type Rumor = { playerId: number; text: string; summary: string }
+type Base = { roundSeconds: 30 | 120; players: Player[] }
+type Me = { playerId: number; totalAsset: number }
+export type Playing = Base & {
+  status: 'PLAYING'
+  phase: Phase
+  round: number
+  remainingSeconds: number
+  me: Me & { isReady: boolean }
+  readyCount: number
+  myClue: Clue
+  rumors: Rumor[]
+}
+export type RoomState =
+  | Playing
+  | (Base & { status: 'LOBBY' | 'FINISHED'; phase: null; me: Me | null })
 
 export function roomQuery({ code, playerId, token }: Session) {
   return queryOptions({
@@ -35,6 +45,7 @@ export function roomQuery({ code, playerId, token }: Session) {
     queryFn: ({ signal }) =>
       request<RoomState>('rooms/' + encodeURIComponent(code) + '/state', { token, signal }),
     refetchInterval: 1000,
+    networkMode: 'always',
     refetchIntervalInBackground: true,
     refetchOnWindowFocus: 'always',
     refetchOnReconnect: 'always',
