@@ -48,7 +48,7 @@ export function WaitingRoom({
         ))}
         <div className={styles.code}>
           방 코드<strong>{session.code}</strong>
-          <button onClick={copyCode}>
+          <button onClick={copyCode} data-copied={copy === '복사 완료'}>
             <svg
               width="20"
               height="20"

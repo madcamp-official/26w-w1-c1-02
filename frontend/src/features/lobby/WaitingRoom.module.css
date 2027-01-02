@@ -94,6 +94,11 @@
   border-radius: 12px;
   border: 1px solid #ffffff90;
 }
+.code button[data-copied='true'] {
+  background: var(--white);
+  color: var(--table);
+  filter: none;
+}
 .footer {
   margin-top: clamp(52px, calc(16dvh - 64px), 80px);
   font: var(--label);
