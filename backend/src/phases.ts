@@ -40,7 +40,11 @@ export async function completePhase(code: string, token: string | undefined, pha
 }
 
 // 게임 중에 하는 모든 행동의 공통 준비: 참가자인지 확인하고, 시간이 끝난 단계를 먼저 넘긴다.
-async function enterGame(connection: PoolConnection, code: string, token: string | undefined) {
+export async function enterGame(
+  connection: PoolConnection,
+  code: string,
+  token: string | undefined,
+) {
   const room = await lockRoom(connection, code)
   const playerId = await authenticate(connection, room.id, token)
   if (room.status !== 'PLAYING') throw new ApiError(409, '게임 중이 아니에요')
@@ -48,7 +52,7 @@ async function enterGame(connection: PoolConnection, code: string, token: string
 
   const round = await readRound(connection, room.id)
   const [[me]] = await connection.execute<RowDataPacket[]>(
-    'SELECT id, is_ready FROM game_players WHERE game_id = ? AND player_id = ?',
+    'SELECT id, cash, is_ready FROM game_players WHERE game_id = ? AND player_id = ?',
     [round.game_id, playerId],
   )
   return { room, round, me }

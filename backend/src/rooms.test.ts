@@ -25,6 +25,9 @@ after(async () => {
       code,
     ])
     for (const sql of [
+      `DELETE FROM trades WHERE round_id IN (SELECT id FROM rounds WHERE ${inGames})`,
+      `DELETE FROM holdings WHERE game_player_id IN
+         (SELECT id FROM game_players WHERE ${inGames})`,
       `DELETE FROM rumors WHERE round_id IN (SELECT id FROM rounds WHERE ${inGames})`,
       `DELETE FROM event_effects WHERE event_id IN (SELECT id FROM events WHERE ${inGames})`,
       `DELETE FROM events WHERE ${inGames}`,
@@ -361,4 +364,93 @@ test('rumors and ready are refused outside a game', { skip }, async () => {
   const host = await createRoom()
   assert.equal((await post(`/${host.code}/rumor`, { isTrue: true }, host.token)).status, 409)
   assert.equal((await post(`/${host.code}/ready`, { phase: 'CHECK' }, host.token)).status, 409)
+})
+
+// 봇 3명과 시작해서 거래 단계까지 간다.
+async function startTrading() {
+  const host = await createRoom()
+  await start(host.code, host.token)
+  await post(`/${host.code}/rumor`, { isTrue: true }, host.token)
+  await post(`/${host.code}/ready`, { phase: 'CHECK' }, host.token)
+  const trade = (companyId: unknown, side: unknown, quantity: unknown) =>
+    post(`/${host.code}/trades`, { companyId, side, quantity }, host.token)
+  return { ...host, trade }
+}
+
+test('buying and selling changes cash, holdings and total asset', { skip }, async () => {
+  const { code, token, trade } = await startTrading()
+  // 명세의 완료 기준: 54,000원에 10주를 사고 3주를 팔면 현금 9,622,000원, 7주.
+  assert.deepEqual(await trade(1, 'BUY', 10), {
+    status: 201,
+    body: {
+      cash: 9460000,
+      tradeCount: 1,
+      holding: { companyId: 1, quantity: 10, avgPrice: 54000 },
+    },
+  })
+  assert.deepEqual((await trade(1, 'SELL', 3)).body, {
+    cash: 9622000,
+    tradeCount: 2,
+    holding: { companyId: 1, quantity: 7, avgPrice: 54000 },
+  })
+  const { me } = (await getState(code, token)).body
+  assert.equal(me.cash, 9622000)
+  assert.equal(me.totalAsset, 10000000)
+  assert.equal(me.tradeCount, 2)
+  assert.deepEqual(me.holdings, [{ companyId: 1, quantity: 7, avgPrice: 54000 }])
+
+  assert.deepEqual((await trade(1, 'SELL', 7)).body, {
+    cash: 10000000,
+    tradeCount: 3,
+    holding: { companyId: 1, quantity: 0, avgPrice: 0 },
+  })
+  assert.deepEqual((await getState(code, token)).body.me.holdings, [])
+})
+
+test('the average price mixes the old and new prices', { skip }, async () => {
+  const { playerId, trade } = await startTrading()
+  await trade(1, 'BUY', 10)
+  // 가격이 바뀐 상황을 만들려고 먼저 산 주식의 평단가를 44,000원으로 바꾼다.
+  await pool.query(
+    `UPDATE holdings SET avg_price = 44000
+     WHERE game_player_id = (SELECT id FROM game_players WHERE player_id = ?)`,
+    [playerId],
+  )
+  assert.equal((await trade(1, 'BUY', 10)).body.holding.avgPrice, 49000)
+  assert.equal((await trade(1, 'SELL', 5)).body.holding.avgPrice, 49000)
+})
+
+test('wrong orders are refused and change nothing', { skip }, async () => {
+  const { code, token, trade } = await startTrading()
+  for (const quantity of [0, -1, 1.5, '10', null, undefined]) {
+    assert.equal((await trade(1, 'BUY', quantity)).status, 400, String(quantity))
+  }
+  assert.equal((await trade(1, 'HOLD', 1)).status, 400)
+  assert.equal((await trade('1', 'BUY', 1)).status, 400)
+  assert.equal((await trade(99, 'BUY', 1)).status, 404)
+  // 1,000만 원으로는 54,000원짜리를 185주까지 살 수 있다.
+  assert.equal((await trade(1, 'BUY', 186)).status, 409)
+  assert.equal((await trade(1, 'SELL', 1)).status, 409)
+  const { me } = (await getState(code, token)).body
+  assert.equal(me.cash, 10000000)
+  assert.equal(me.tradeCount, 0)
+  assert.equal((await trade(1, 'BUY', 185)).status, 201)
+})
+
+test('orders sent at the same time never spend the same money twice', { skip }, async () => {
+  const { code, token, trade } = await startTrading()
+  const results = await Promise.all([trade(1, 'BUY', 185), trade(1, 'BUY', 185)])
+  assert.deepEqual(results.map((result) => result.status).sort(), [201, 409])
+  assert.equal((await getState(code, token)).body.me.cash, 10000)
+})
+
+test('orders are refused outside the trade phase and after finishing', { skip }, async () => {
+  const early = await createRoom()
+  await start(early.code, early.token)
+  const order = { companyId: 1, side: 'BUY', quantity: 1 }
+  assert.equal((await post(`/${early.code}/trades`, order, early.token)).status, 409)
+
+  const { code, token, trade } = await startTrading()
+  assert.equal((await post(`/${code}/ready`, { phase: 'TRADE' }, token)).status, 200)
+  assert.equal((await trade(1, 'BUY', 1)).status, 409)
 })

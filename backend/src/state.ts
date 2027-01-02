@@ -2,6 +2,7 @@ import type { PoolConnection, RowDataPacket } from 'mysql2/promise'
 import { transaction } from './db.ts'
 import { advancePhase, readRound } from './phases.ts'
 import { authenticate, lockRoom, removeIdlePlayers } from './rooms.ts'
+import { countTrades, readHoldings } from './trades.ts'
 
 // 상태 조회: 프론트가 1초마다 불러서 화면에 보여줄 내용을 받는다.
 export async function getState(code: string, token: string | undefined) {
@@ -67,7 +68,7 @@ async function markDisconnected(connection: PoolConnection, roomId: number) {
 }
 
 // 게임 중에만 필요한 정보(라운드, 내 카드, 회사 가격)를 읽는다.
-// shortcut: 거래와 정산 전의 값만 보낸다, 거래와 정산을 만들 때 보유 주식과 결과를 채운다.
+// shortcut: 가격은 늘 시작가이고 결과는 비어 있다, 주가 정산을 만들 때 채운다.
 async function readGame(connection: PoolConnection, roomId: number, playerId: number) {
   const round = await readRound(connection, roomId)
   // 봇과 연결이 끊긴 사람은 완료로 세고, 나간 사람은 세지 않는다.
@@ -79,7 +80,7 @@ async function readGame(connection: PoolConnection, roomId: number, playerId: nu
   )
   // 남의 현금과 카드가 섞이지 않도록 내 것만 읽는다.
   const [[mine]] = await connection.execute<RowDataPacket[]>(
-    `SELECT cash, is_ready, is_true, events.*
+    `SELECT game_players.id AS game_player_id, cash, is_ready, is_true, events.*
      FROM game_players
      JOIN rumors ON rumors.game_player_id = game_players.id AND rumors.round_id = ?
      JOIN events ON events.id = rumors.event_id
@@ -100,6 +101,12 @@ async function readGame(connection: PoolConnection, roomId: number, playerId: nu
   const [companies] = await connection.execute<RowDataPacket[]>(
     'SELECT id, name, start_price FROM companies ORDER BY id',
   )
+  const holdings = await readHoldings(connection, mine.game_player_id)
+  // 총자산은 현금에 가진 주식의 지금 가격을 더한 값이다.
+  const stockValue = holdings.reduce((sum, holding) => {
+    const company = companies.find((company) => company.id === holding.companyId)
+    return sum + holding.quantity * company?.start_price
+  }, 0)
   return {
     id: round.game_id as number,
     state: {
@@ -111,9 +118,9 @@ async function readGame(connection: PoolConnection, roomId: number, playerId: nu
         playerId,
         isReady: Boolean(mine.is_ready),
         cash: mine.cash,
-        totalAsset: mine.cash,
-        tradeCount: 0,
-        holdings: [],
+        totalAsset: mine.cash + stockValue,
+        tradeCount: await countTrades(connection, round.id, mine.game_player_id),
+        holdings,
       },
       myClue: {
         sharedIsTrue: mine.is_true === null ? null : Boolean(mine.is_true),
