@@ -8,6 +8,7 @@ async function trade(page: Page) {
   await page.getByText('진실', { exact: true }).click()
   await page.getByRole('button', { name: '진실 공유하기' }).click()
   await page.getByRole('button', { name: '소문 확인 완료' }).click()
+  await page.getByRole('button', { name: '알겠어요' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('거래')
   await expect(page.locator('[data-phase-intro]')).toHaveCount(0)
 }
@@ -31,7 +32,17 @@ test('한빛드론 반복 주문과 체결 영수증, 매도 기준, 소문 전�
   page.on('request', (r) => {
     if (r.url().endsWith('/trades')) count++
   })
+  const positions = () =>
+    Promise.all([
+      page.getByRole('timer').boundingBox(),
+      page.getByLabel('주식 주문').boundingBox(),
+      btn('수량 줄이기').boundingBox(),
+      page.getByRole('button', { name: /거래 종료/ }).boundingBox(),
+    ])
+  const beforeOrder = await positions()
   await btn('10주 즉시 매수').dblclick()
+  await expect(page.getByRole('status')).toContainText('매수 완료')
+  expect(await positions()).toEqual(beforeOrder)
   await expect(page.getByText(/주문 가능 9,460,000원/)).toBeVisible()
   await page.getByRole('status').click()
   expect(count).toBe(1)
@@ -44,6 +55,8 @@ test('한빛드론 반복 주문과 체결 영수증, 매도 기준, 소문 전�
   await page.keyboard.press('Escape')
   await expect(size).toHaveValue('3')
   await btn('3주 즉시 매도').click()
+  await expect(page.getByRole('status')).toContainText('매도 완료')
+  expect(await positions()).toEqual(beforeOrder)
   await expect(page.getByText(/보유 7주.*주문 가능 9,622,000원/)).toBeVisible()
   await expect(page.getByText(/평가손익/)).toContainText('0원')
   await btn('100%').click()
@@ -92,6 +105,7 @@ test('두 참가자 계좌 분리 및 먼저 완료한 사람의 주문 잠금',
   await expect(page.getByText('여우')).toBeVisible()
   await page.keyboard.press('Shift+d')
   await page.getByRole('combobox').selectOption('TRADE')
+  for (const tab of [page, other]) await tab.getByRole('button', { name: '알겠어요' }).click()
   await page.getByRole('button', { name: '10주 즉시 매수' }).click()
   await page.getByRole('button', { name: /체결 1건/ }).click()
   await expect(page.getByText('3 / 4명 완료')).toBeVisible()

@@ -49,6 +49,7 @@ test('효과음 순서를 확인하고 최종 순위에서만 환호가 들린�
   await expect.poll(heard).toBe('1233345555') // play, four messages
   await click('소문 확인 완료')
   await expect.poll(heard).toBe('12333455556') // opening bell
+  await click('알겠어요')
   await click('10주 즉시 매수')
   await expect.poll(heard).toBe('123334555567')
   await expect(page.locator('html')).toHaveAttribute('data-last-rate', '1')
@@ -106,6 +107,7 @@ test('첫 매수가 음원 로딩보다 빨라도 체결음이 출력된다', as
   await expect(page.getByLabel('모의 화면')).toBeAttached()
   await page.keyboard.press('Shift+d')
   await page.getByLabel('모의 화면').selectOption('TRADE')
+  await page.getByRole('button', { name: '알겠어요' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('거래')
 
   await expect(page.locator('[data-phase-intro]')).toHaveCount(0)

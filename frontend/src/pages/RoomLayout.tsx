@@ -167,7 +167,7 @@ function ConnectedRoom({ session }: { session: Session }) {
           round={data.round}
           seconds={remaining}
           asset={data.me?.totalAsset}
-          trading={data.phase === 'TRADE' && !data.me.tradeCount}
+          trading={data.phase === 'TRADE'}
         />
       )}
       {!error && missing && missing.length > 0 && (
@@ -226,6 +226,7 @@ function ConnectedRoom({ session }: { session: Session }) {
             />
           ) : playing?.phase === 'TRADE' ? (
             <Trading
+              opening={intro === phaseKey}
               key={phaseKey}
               state={playing}
               session={session}

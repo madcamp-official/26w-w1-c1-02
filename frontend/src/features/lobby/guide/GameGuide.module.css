@@ -27,7 +27,7 @@
 }
 .panel {
   position: relative;
-  padding: 46px 32px 32px;
+  padding: 87px 32px 32px;
 }
 .back,
 .close {
@@ -65,46 +65,38 @@
 .close::after {
   transform: rotate(-45deg);
 }
-.label {
-  font: var(--label);
-}
 .modal h2 {
-  margin: 17px 0 36px;
+  margin: 0 0 59px;
   font: 700 32px/42px var(--font);
   letter-spacing: -1px;
   color: #202b3b;
+  text-wrap: balance;
 }
 .modal h2 span {
   color: var(--green);
 }
 .modal img {
   display: block;
+  width: min(300px, 100%);
+  aspect-ratio: 3 / 2;
   margin: auto;
-  width: 225.6px;
-  height: 150.4px;
-}
-.description {
-  margin-top: 25.6px;
-  min-height: 76px;
-  font: 400 18px/30px var(--font);
-}
-.description[data-trade='true'] {
-  margin-top: 9.6px;
-  min-height: 92px;
 }
 .legend {
   display: flex;
   justify-content: center;
-  gap: 28px;
+  gap: 4px 44px;
   flex-wrap: wrap;
-  margin-top: 5px;
   font: var(--strong);
+  margin: 6px 0 21px;
 }
 .dots {
   display: flex;
   gap: 12px;
   justify-content: center;
-  margin: 20px 0 35px;
+  margin: 51px 0 35px;
+}
+.legend + .dots {
+  margin-top: 0;
 }
 .dots i {
   width: 8px;

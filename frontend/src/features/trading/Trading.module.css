@@ -9,6 +9,7 @@
   --panel-gap: 22px;
   position: relative;
   isolation: isolate;
+  transform: translateX(-6px);
   height: calc(100dvh - 247px);
   min-height: 465px;
   color: #18252b;
@@ -16,12 +17,6 @@
   grid-template-columns: minmax(0, 850fr) minmax(294px, 320fr);
   gap: var(--panel-gap);
   align-items: start;
-}
-.layout[data-filled='false'] {
-  transform: translateX(-6px);
-}
-.layout[data-filled='true'] {
-  height: calc(100dvh - 266px);
 }
 .layout::before,
 .layout > section,
@@ -253,8 +248,7 @@
   }
 }
 @media (max-height: 870px) {
-  .layout,
-  .layout[data-filled='true'] {
+  .layout {
     height: calc(100dvh - 244px);
   }
   .market {

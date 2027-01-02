@@ -12,9 +12,22 @@ test('로비에서 5장 가이드를 읽고 입력한 닉네임으로 대기실�
   await open.click()
   await click('다음')
   await click('이전')
-  for (const [index, title] of ['게임 목표', '정보 공유', '소문 확인', '거래', '결과'].entries()) {
-    await expect(dialog.getByText(title, { exact: true })).toBeVisible()
-    await expect(dialog.locator('img')).toHaveJSProperty('naturalWidth', 452)
+  const titles = [
+    '1,000만 원으로 시작해요',
+    '진실과 거짓 중 하나를 공유해요',
+    '주식을 거래해서 수익을 올려요',
+    '매수가 몰리면 더 오를 수 있어요',
+    '가장 많은 수익을 올린 사람이 승리해요',
+  ]
+  const heading = dialog.getByRole('heading')
+  for (const [index, title] of titles.entries()) {
+    await expect(heading).toHaveText(title)
+    await expect(dialog.locator('img')).toHaveJSProperty(
+      'naturalWidth',
+      [300, 452, 452, 300, 452][index],
+    )
+    await expect(dialog.getByText('🔥 매수 집중 · 과대평가')).toHaveCount(index === 3 ? 1 : 0)
+    await expect(dialog.getByText('🧊 매도 집중 · 과소평가')).toHaveCount(index === 3 ? 1 : 0)
     await expect(dialog).toHaveJSProperty('clientHeight', 580)
     await dialog.screenshot({ path: testInfo.outputPath('guide-' + index + '.png') })
     await click(index === 4 ? '확인' : '다음')
@@ -25,11 +38,11 @@ test('로비에서 5장 가이드를 읽고 입력한 닉네임으로 대기실�
   await expect(page.getByRole('heading', { name: '대기실' })).toBeVisible()
   await open.click()
   await page.keyboard.press('ArrowRight')
-  await expect(dialog.getByText('정보 공유', { exact: true })).toBeVisible()
+  await expect(heading).toHaveText(titles[1])
   await page.keyboard.press('Escape')
   await expect(open).toBeFocused()
   await open.click()
-  await expect(dialog.getByText('게임 목표', { exact: true })).toBeVisible()
+  await expect(heading).toHaveText(titles[0])
   await page.mouse.click(10, 10)
   await expect(dialog).not.toBeVisible()
   await open.click()

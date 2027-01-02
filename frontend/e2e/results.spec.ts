@@ -18,7 +18,10 @@ test('6라운드 정산, 차트, 복기 캐시, 같은 방 재시작', async ({ 
     await page.getByText('거짓', { exact: true }).click()
     await click('거짓 공유하기')
     await click('소문 확인 완료')
-    if (r === 1) await click('10주 즉시 매수')
+    if (r === 1) {
+      await click('알겠어요')
+      await click('10주 즉시 매수')
+    }
     await click(r === 1 ? /체결 1건/ : /주문 없이 거래 종료/)
     await expect(page.getByRole('article')).toHaveCount(4)
     await click(r === 6 ? '최종 순위 보기' : '다음 라운드')

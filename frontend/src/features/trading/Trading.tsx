@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { orderSize, quote, signed, won, type Company, type Order } from '../../game/market'
 import type { Playing, Session } from '../../game/room'
 import { PriceChart } from '../../shared/ui/PriceChart'
 import { ApiError } from '../../shared/api/request'
+import { TradeIntro } from './TradeIntro'
 import { News } from './News'
 import { useOrders } from './useOrders'
 import s from './Trading.module.css'
@@ -28,8 +29,9 @@ function Ticker({ company }: { company: Company }) {
   )
 }
 
-type Props = { state: Playing; session: Session; locked: boolean }
-export function Trading({ state, session, locked }: Props) {
+type Props = { state: Playing; session: Session; locked: boolean; opening: boolean }
+export function Trading({ state, session, locked, opening }: Props) {
+  const market = useRef<HTMLElement>(null)
   const { me, companies } = state
   const [selected, setSelected] = useState(() => {
     const owned = companies.find((c) =>
@@ -74,8 +76,8 @@ export function Trading({ state, session, locked }: Props) {
   return (
     <>
       <h1 className={s.hidden}>거래</h1>
-      <div className={s.layout} data-filled={me.tradeCount > 0}>
-        <section className={s.market} aria-label="주식 주문">
+      <div className={s.layout}>
+        <section ref={market} className={s.market} aria-label="주식 주문">
           <div className={s.tickers}>
             {companies.map((c) => (
               <button
@@ -200,6 +202,7 @@ export function Trading({ state, session, locked }: Props) {
         </section>
         <News state={state} />
       </div>
+      {!opening && !me.isReady && !me.tradeCount && <TradeIntro market={market} />}
       <footer className={s.footer}>
         <div role="status">
           {mutation.isError ? (
