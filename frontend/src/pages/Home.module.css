@@ -1,0 +1,22 @@
+.home {
+  min-height: calc(100dvh - 2 * var(--header));
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 36px;
+}
+.home h1 {
+  font: var(--price);
+  letter-spacing: -1px;
+}
+.home a {
+  display: grid;
+  place-items: center;
+  background: white;
+  color: var(--table);
+  font: var(--label);
+  border-radius: 13px;
+  width: 222px;
+  height: 58px;
+  text-decoration: none;
+}

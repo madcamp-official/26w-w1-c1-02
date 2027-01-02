@@ -1,0 +1,54 @@
+import exit from '../assets/exit.svg'
+import time from '../assets/time.svg'
+import styles from './Header.module.css'
+
+export function Header({ onExit, finished = false }: { onExit?: () => void; finished?: boolean }) {
+  return (
+    <header className={styles.header}>
+      <div className={styles.brand}>
+        <img src="/brand.svg" alt="" />
+        Stock Poker
+      </div>
+      {finished ? (
+        <span className={styles.finished}>최종 순위 · 6라운드 종료</span>
+      ) : (
+        onExit && (
+          <button className={styles.exit} onClick={onExit}>
+            <img src={exit} alt="" />
+            나가기
+          </button>
+        )
+      )}
+    </header>
+  )
+}
+
+export function StatusBar({
+  round,
+  seconds,
+  asset,
+  trading,
+}: {
+  round: number
+  seconds: number
+  asset?: number
+  trading: boolean
+}) {
+  const clock = [Math.floor(seconds / 60), seconds % 60]
+    .map((n) => String(n).padStart(2, '0'))
+    .join(':')
+  return (
+    <div className={styles.status} data-trading={trading}>
+      <span className={styles.round}>{round} / 6 라운드</span>
+      <span role="timer" aria-label="남은 시간" className={styles.clock}>
+        <img src={time} alt="" />
+        {clock}
+      </span>
+      {asset !== undefined && (
+        <span className={styles.assets}>
+          내 총자산<strong>{asset.toLocaleString('ko-KR')}원</strong>
+        </span>
+      )}
+    </div>
+  )
+}

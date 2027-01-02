@@ -1,0 +1,60 @@
+.header,
+.brand,
+.exit,
+.status,
+.clock,
+.assets {
+  display: flex;
+  align-items: center;
+}
+.header {
+  height: var(--header);
+  justify-content: space-between;
+}
+.brand {
+  gap: 11px;
+  font: var(--logo);
+  letter-spacing: -1px;
+}
+.brand img {
+  width: 37px;
+  height: 37px;
+}
+.exit {
+  gap: 5px;
+  color: var(--menu);
+}
+.finished {
+  font: var(--label);
+  white-space: pre;
+  margin-right: 4.5px;
+}
+.status {
+  display: grid;
+  grid-template-columns: 118px auto 1fr;
+  height: 94px;
+}
+.status[data-trading='true'] {
+  margin-top: -19px;
+  transform: translateX(-6px);
+}
+.round {
+  width: 97.66px;
+  height: 22px;
+  border-right: 1px solid rgb(255 255 255 / 28.2%);
+  font: var(--strong);
+  line-height: 22px;
+}
+.clock,
+.assets strong {
+  font: var(--timer);
+  letter-spacing: var(--tracking);
+  color: var(--accent);
+}
+.clock {
+  gap: 7px;
+}
+.assets {
+  margin-left: auto;
+  gap: 16px;
+}
