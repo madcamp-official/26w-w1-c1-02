@@ -37,6 +37,7 @@ export async function getState(code: string, token: string | undefined) {
       status: room.status,
       roundSeconds: room.round_seconds,
       round: null,
+      roundTitle: null,
       phase: null,
       remainingSeconds: null,
       readyCount: 0,
@@ -128,9 +129,14 @@ async function readPlaying(connection: PoolConnection, round: RowDataPacket, pla
      WHERE round_id = ? ORDER BY player_id`,
     [round.id],
   )
+  const [[info]] = await connection.execute<RowDataPacket[]>(
+    'SELECT title FROM round_infos WHERE game_id = ? AND round_no = ?',
+    [round.game_id, round.round_no],
+  )
   const mine = rumors.find((rumor) => rumor.player_id === playerId)
   return {
     round: round.round_no,
+    roundTitle: info.title,
     phase: round.phase,
     remainingSeconds: round.remaining,
     readyCount: ready.count,

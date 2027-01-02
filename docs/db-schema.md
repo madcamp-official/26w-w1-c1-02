@@ -5,9 +5,9 @@
 | **테이블명** | **설명** |
 | --- | --- |
 | rooms | 방 코드, 라운드 시간, 방 상태 |
-| players | 방에 들어온 참가자. 본인 확인용 토큰, 닉네임, 방장·봇 여부, 접속 상태 |
+| players | 방에 들어온 참가자. 본인 확인용 토큰, 닉네임, 방장·봇 여부, 접속 상태, 봇의 성격 |
 | games | 방에서 진행한 게임과 상태 |
-| game_players | 게임별 참가자의 현금, 실현 손익, 완료 여부, 최종 자산과 순위 |
+| game_players | 게임별 참가자의 현금, 완료 여부, 최종 자산과 순위 |
 | rounds | 게임의 라운드 번호, 현재 단계, 단계 종료 시각 |
 | companies | 회사 이름과 시작 가격 |
 | round_prices | 라운드별 회사의 기준가와 거래가, 과열·저평가 비율과 연속 횟수 |
@@ -38,6 +38,7 @@ CREATE TABLE players (
   is_connected BOOLEAN NOT NULL,
   last_seen_at DATETIME NULL,
   has_left BOOLEAN NOT NULL,
+  personality VARCHAR(10) NULL, -- 봇의 성격. 사람은 NULL이고, API로는 보내지 않는다
   FOREIGN KEY (room_id) REFERENCES rooms(id)
 );
 

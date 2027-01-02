@@ -87,6 +87,7 @@ test('a joined player appears in the lobby without leaking tokens', { skip }, as
     status: 'LOBBY',
     roundSeconds: 120,
     round: null,
+    roundTitle: null,
     phase: null,
     remainingSeconds: null,
     readyCount: 0,
@@ -178,6 +179,7 @@ test('the host starts a game and bots fill the empty seats', { skip }, async () 
   const { body } = await getState(host.code, host.token)
   assert.equal(body.status, 'PLAYING')
   assert.equal(body.round, 1)
+  assert.equal(body.roundTitle, '첫 시험기')
   assert.equal(body.phase, 'SHARE')
   assert.ok(body.remainingSeconds > 15 && body.remainingSeconds <= 20)
   assert.equal(body.readyCount, 2)
