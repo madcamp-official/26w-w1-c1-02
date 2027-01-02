@@ -6,10 +6,12 @@ import { ApiError } from './errors.ts'
 // 친구에게 불러줄 때 헷갈리는 0·O, 1·I는 뺀다.
 const CODE_CHARS = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'
 
+// 6자리 방 코드를 만든다.
 export function makeRoomCode() {
   return Array.from({ length: 6 }, () => CODE_CHARS[randomInt(CODE_CHARS.length)]).join('')
 }
 
+// 닉네임의 앞뒤 공백을 지우고 1~10자인지 확인한다.
 export function parseNickname(value: unknown) {
   const nickname = typeof value === 'string' ? value.trim() : ''
   // 이모지도 DB처럼 한 글자로 세려고 배열로 펼친다.
@@ -18,6 +20,7 @@ export function parseNickname(value: unknown) {
   return nickname
 }
 
+// 방 만들기: 방을 저장하고, 만든 사람을 방장으로 넣는다.
 export async function createRoom(nickname: string, roundSeconds: number) {
   // 코드가 겹치면 500으로 끝남, 방이 많아지면 재시도를 넣는다.
   const code = makeRoomCode()
@@ -34,6 +37,7 @@ export async function createRoom(nickname: string, roundSeconds: number) {
   })
 }
 
+// 방 참가: 게임 중이거나 4명이 찼으면 막고, 아니면 참가자로 넣는다.
 export async function joinRoom(code: string, nickname: string) {
   const token = randomUUID()
   return transaction(async (connection) => {
@@ -53,6 +57,7 @@ export async function joinRoom(code: string, nickname: string) {
   })
 }
 
+// 나가기: 나간 것으로 표시하고 방장을 다시 정한다.
 export async function leaveRoom(code: string, token: string | undefined) {
   return transaction(async (connection) => {
     const room = await lockRoom(connection, code)
@@ -63,6 +68,7 @@ export async function leaveRoom(code: string, token: string | undefined) {
   })
 }
 
+// 방 코드로 방을 찾는다.
 // FOR UPDATE는 이 작업이 끝날 때까지 같은 방의 다른 요청을 기다리게 한다.
 // 그래서 마지막 한 자리에 두 명이 동시에 들어올 수 없다.
 export async function lockRoom(connection: PoolConnection, code: string) {
@@ -91,6 +97,7 @@ export async function authenticate(
   return player.id
 }
 
+// 사람 한 명을 방에 저장하고 번호를 돌려준다. 방장은 assignHost가 정한다.
 async function addPlayer(
   connection: PoolConnection,
   roomId: number,

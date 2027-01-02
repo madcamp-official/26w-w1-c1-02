@@ -2,6 +2,7 @@ import { randomInt, randomUUID } from 'node:crypto'
 import type { PoolConnection, ResultSetHeader, RowDataPacket } from 'mysql2/promise'
 import { transaction } from './db.ts'
 import { ApiError } from './errors.ts'
+import { phaseSeconds } from './phases.ts'
 import { assignHost, authenticate, lockRoom, removeIdlePlayers } from './rooms.ts'
 import { makeStory } from './story.ts'
 
@@ -9,13 +10,18 @@ const SEATS = 4
 const START_CASH = 10_000_000
 // 사람과 이름이 겹치면 건너뛰므로 자리 수만큼 준비한다.
 const BOT_NAMES = ['여우', '고래', '불개미', '두더지']
+// 봇의 말을 무조건 믿거나 의심할 수 없도록 가끔 거짓을 고른다.
+const BOT_TRUTH_CHANCE = 0.6
 
+// 게임 시작: 방장이 누르면 봇을 채우고 1라운드를 연다.
 export async function startGame(code: string, token: string | undefined) {
   return transaction(async (connection) => {
+    // 1. 방과 요청한 사람을 확인한다.
     const room = await lockRoom(connection, code)
     if (room.status !== 'PLAYING') await removeIdlePlayers(connection, room.id)
     const playerId = await authenticate(connection, room.id, token)
 
+    // 2. 방장인지 확인하고 이미 게임 중이면 409를 던진다.
     const [people] = await connection.execute<RowDataPacket[]>(
       `SELECT id, nickname, is_host FROM players
        WHERE room_id = ? AND NOT has_left AND NOT is_bot ORDER BY id`,
@@ -26,7 +32,7 @@ export async function startGame(code: string, token: string | undefined) {
     }
     if (room.status === 'PLAYING') throw new ApiError(409, '이미 게임 중이에요')
 
-    // 이전 판의 봇은 내보내고 빈자리를 새로 채운다.
+    // 3. 이전 판의 봇은 내보내고 빈자리를 새로 채운다.
     await connection.execute('UPDATE players SET has_left = TRUE WHERE room_id = ? AND is_bot', [
       room.id,
     ])
@@ -37,6 +43,7 @@ export async function startGame(code: string, token: string | undefined) {
     }
     await assignHost(connection, room.id)
 
+    // 4. 게임을 만들고 참가자에게 1,000만 원씩 준다.
     const [game] = await connection.execute<ResultSetHeader>(
       `INSERT INTO games (room_id, status) VALUES (?, 'PLAYING')`,
       [room.id],
@@ -47,6 +54,7 @@ export async function startGame(code: string, token: string | undefined) {
         [game.insertId, id, START_CASH],
       )
     }
+    // 5. 사건을 저장하고 첫 라운드를 시작한다.
     await saveStory(connection, game.insertId)
     await startRound(connection, game.insertId, 1, room.round_seconds)
     await connection.execute(`UPDATE rooms SET status = 'PLAYING' WHERE id = ?`, [room.id])
@@ -54,6 +62,7 @@ export async function startGame(code: string, token: string | undefined) {
   })
 }
 
+// 봇 한 명을 방에 저장한다. 봇은 상태 조회를 하지 않아 last_seen_at이 NULL이다.
 async function addBot(connection: PoolConnection, roomId: number, nickname: string) {
   const [bot] = await connection.execute<ResultSetHeader>(
     `INSERT INTO players
@@ -64,7 +73,7 @@ async function addBot(connection: PoolConnection, roomId: number, nickname: stri
   return bot.insertId
 }
 
-// 6라운드의 사건을 시작할 때 모두 정해 둔다. 중간에 진실이 바뀌지 않게 하기 위해서다.
+// 6라운드의 사건을 시작할 때 모두 정해 둔다. 중간에 진실이 바뀌지 않게 하기 위해서
 async function saveStory(connection: PoolConnection, gameId: number) {
   for (const [i, round] of makeStory().entries()) {
     await connection.execute(
@@ -113,10 +122,11 @@ async function startRound(
   const [round] = await connection.execute<ResultSetHeader>(
     `INSERT INTO rounds (game_id, round_no, phase, phase_ends_at)
      VALUES (?, ?, 'SHARE', UTC_TIMESTAMP() + INTERVAL ? SECOND)`,
-    [gameId, roundNo, roundSeconds / 6], // 정보 공유는 120초면 20초, 30초면 5초다.
+    [gameId, roundNo, phaseSeconds('SHARE', roundSeconds)],
   )
   const [players] = await connection.execute<RowDataPacket[]>(
-    'SELECT id FROM game_players WHERE game_id = ? ORDER BY id',
+    `SELECT game_players.id, is_bot
+     FROM game_players JOIN players ON players.id = player_id WHERE game_id = ?`,
     [gameId],
   )
   const [events] = await connection.execute<RowDataPacket[]>(
@@ -125,9 +135,11 @@ async function startRound(
   )
   for (const player of players) {
     const [event] = events.splice(randomInt(events.length), 1)
+    // 봇은 바로 고르고, 사람은 고를 때까지 NULL로 둔다.
+    const isTrue = player.is_bot ? Math.random() < BOT_TRUTH_CHANCE : null
     await connection.execute(
-      'INSERT INTO rumors (round_id, event_id, game_player_id, is_true) VALUES (?, ?, ?, NULL)',
-      [round.insertId, event.id, player.id],
+      'INSERT INTO rumors (round_id, event_id, game_player_id, is_true) VALUES (?, ?, ?, ?)',
+      [round.insertId, event.id, player.id, isTrue],
     )
   }
 }
