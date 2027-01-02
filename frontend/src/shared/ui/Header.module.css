@@ -20,6 +20,23 @@
   width: 37px;
   height: 37px;
 }
+/* Spread past the content on wide screens, staying inside the table rail. */
+@media (min-width: 960px) {
+  .header {
+    --spread: max(100%, 80vw);
+    position: relative;
+    left: calc((100% - var(--spread)) / 2);
+    width: var(--spread);
+  }
+  .brand {
+    font-size: 34px;
+    line-height: 42px;
+  }
+  .brand img {
+    width: 45px;
+    height: 45px;
+  }
+}
 .exit {
   gap: 5px;
   color: var(--menu);

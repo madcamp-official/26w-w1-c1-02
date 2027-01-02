@@ -25,9 +25,9 @@ for (const [width, height] of [
     if (width === 1440) {
       expect(await page.locator('header img').first().boundingBox()).toMatchObject({
         x: 124,
-        y: 19.5,
-        width: 37,
-        height: 37,
+        y: 15.5,
+        width: 45,
+        height: 45,
       })
       expect((await page.getByRole('timer').boundingBox())?.x).toBe(242)
     }

@@ -5,7 +5,16 @@ async function fits(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
 }
 
-test('큰 화면에서 로비와 대기실의 위아래 여백을 균등하게 유지한다', async ({ page }) => {
+async function centered(page: Page) {
+  const top = (await page.locator('header').boundingBox())!
+  const main = (await page.locator('main').boundingBox())!
+  const above = main.y - top.y - top.height
+  const below = page.viewportSize()!.height - main.y - main.height
+  expect(top.y).toBe(24)
+  expect(Math.abs(above - below)).toBeLessThan(2)
+}
+
+test('큰 화면에서 헤더를 위에 두고 로비와 대기실을 남은 공간 가운데에 둔다', async ({ page }) => {
   await page.goto('/')
   for (const [width, height] of [
     [1920, 1080],
@@ -13,16 +22,12 @@ test('큰 화면에서 로비와 대기실의 위아래 여백을 균등하게 �
   ]) {
     await page.setViewportSize({ width, height })
     await fits(page)
-    const top = await page.locator('header').boundingBox()
-    const main = await page.locator('main').boundingBox()
-    expect(Math.abs(top!.y - (height - main!.y - main!.height))).toBeLessThan(2)
+    await centered(page)
   }
   await page.getByLabel('닉네임').fill('테스트')
   await page.locator('button[type=submit]').click()
   await page.getByText('대기실', { exact: true }).waitFor()
-  const top = await page.locator('header').boundingBox()
-  const main = await page.locator('main').boundingBox()
-  expect(Math.abs(top!.y - (1440 - main!.y - main!.height))).toBeLessThan(2)
+  await centered(page)
 })
 
 test('모바일에서 카드 공유, 거래, 소문 다시 보기와 결과 탭을 이용한다', async ({ page }) => {
