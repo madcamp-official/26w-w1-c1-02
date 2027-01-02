@@ -1,12 +1,12 @@
 import type { PoolConnection, RowDataPacket } from 'mysql2/promise'
 import { transaction } from './db.ts'
 import { START_CASH } from './games.ts'
+import { countTrades, readHoldings } from './orders.ts'
 import { advancePhase } from './phases.ts'
 import { readCompanies } from './prices.ts'
 import { authenticate, lockRoom, markSeen, removeIdlePlayers } from './rooms.ts'
 import { readRound } from './rounds.ts'
 import { readResult, stockValue } from './settlement.ts'
-import { countTrades, readHoldings } from './trades.ts'
 
 // 상태 조회: 프론트가 1초마다 불러서 화면에 보여줄 내용을 받는다.
 export async function getState(code: string, token: string | undefined) {

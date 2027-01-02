@@ -1,8 +1,7 @@
 import { randomInt } from 'node:crypto'
 import type { PoolConnection, ResultSetHeader, RowDataPacket } from 'mysql2/promise'
-
-// 봇의 말을 무조건 믿거나 의심할 수 없도록 가끔 거짓을 고른다.
-const BOT_TRUTH_CHANCE = 0.6
+import { tellsTruth, type Effect } from './bots.ts'
+import { readHoldings } from './orders.ts'
 
 // 120초 라운드의 단계별 시간(초). 30초 라운드는 같은 비율로 줄인다.
 const PHASE_SECONDS = { SHARE: 20, CHECK: 40, TRADE: 40, RESULT: 20 }
@@ -24,7 +23,7 @@ export async function startRound(
     [gameId, roundNo, phaseSeconds('SHARE', roundSeconds)],
   )
   const [players] = await connection.execute<RowDataPacket[]>(
-    `SELECT game_players.id, is_bot
+    `SELECT game_players.id, nickname, is_bot
      FROM game_players JOIN players ON players.id = player_id WHERE game_id = ?`,
     [gameId],
   )
@@ -35,7 +34,16 @@ export async function startRound(
   for (const player of players) {
     const [event] = events.splice(randomInt(events.length), 1)
     // 봇은 바로 고르고, 사람은 고를 때까지 NULL로 둔다.
-    const isTrue = player.is_bot ? Math.random() < BOT_TRUTH_CHANCE : null
+    let isTrue: boolean | null = null
+    if (player.is_bot) {
+      const [effects] = await connection.execute<RowDataPacket[]>(
+        `SELECT company_id AS companyId, change_rate AS changeRate
+         FROM event_effects WHERE event_id = ?`,
+        [event.id],
+      )
+      const holdings = await readHoldings(connection, player.id)
+      isTrue = tellsTruth(player.nickname, holdings, effects as Effect[])
+    }
     await connection.execute(
       'INSERT INTO rumors (round_id, event_id, game_player_id, is_true) VALUES (?, ?, ?, ?)',
       [round.insertId, event.id, player.id, isTrue],

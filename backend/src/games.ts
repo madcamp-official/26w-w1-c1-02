@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { PoolConnection, ResultSetHeader, RowDataPacket } from 'mysql2/promise'
+import { BOTS } from './bots.ts'
 import { transaction } from './db.ts'
 import { ApiError } from './errors.ts'
 import { assignHost, authenticate, lockRoom, removeIdlePlayers } from './rooms.ts'
@@ -8,8 +9,6 @@ import { makeStory } from './story.ts'
 
 const SEATS = 4
 export const START_CASH = 10_000_000
-// 사람과 이름이 겹치면 건너뛰므로 자리 수만큼 준비한다.
-const BOT_NAMES = ['여우', '고래', '불개미', '두더지']
 
 // 게임 시작: 방장이 누르면 봇을 채우고 1라운드를 연다.
 export async function startGame(code: string, token: string | undefined) {
@@ -34,7 +33,9 @@ export async function startGame(code: string, token: string | undefined) {
     await connection.execute('UPDATE players SET has_left = TRUE WHERE room_id = ? AND is_bot', [
       room.id,
     ])
-    const names = BOT_NAMES.filter((name) => people.every((person) => person.nickname !== name))
+    const names = Object.keys(BOTS).filter((name) =>
+      people.every((person) => person.nickname !== name),
+    )
     const playerIds: number[] = people.map((person) => person.id)
     for (const name of names.slice(0, SEATS - people.length)) {
       playerIds.push(await addBot(connection, room.id, name))
