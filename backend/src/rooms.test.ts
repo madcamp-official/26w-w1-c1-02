@@ -685,3 +685,12 @@ test('bots trade by themselves once the rumors are out', { skip }, async () => {
   await getState(code, token)
   assert.deepEqual(await readBots(), bots)
 })
+
+test('many rooms can trade at the same moment', { skip }, async () => {
+  const rooms = await Promise.all(Array.from({ length: 8 }, () => startTrading()))
+  const results = await Promise.all(rooms.map(({ trade }) => trade(1, 'BUY', 1)))
+  assert.deepEqual(
+    results.map((result) => result.status),
+    rooms.map(() => 201),
+  )
+})
