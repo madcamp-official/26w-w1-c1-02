@@ -1,22 +1,127 @@
 .home {
-  min-height: calc(100dvh - 2 * var(--header));
-  display: grid;
-  justify-items: center;
-  align-content: center;
-  gap: 36px;
+  padding-top: clamp(8px, calc(20dvh - 136px), 40px);
 }
-.home h1 {
-  font: var(--price);
+.intro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 75.52px;
+  margin-bottom: clamp(12px, calc(18dvh - 116px), 40px);
+}
+.intro h1 {
+  font: 800 64px/76px var(--font);
   letter-spacing: -1px;
 }
-.home a {
+.intro p {
+  text-align: right;
+  color: #e3f4ed;
+  font: var(--paragraph);
+  line-height: 31.33px;
+  letter-spacing: var(--tracking);
+}
+.panels {
   display: grid;
-  place-items: center;
+  grid-template-columns: 706.33fr 461.67fr;
+  gap: 24px;
+  height: clamp(512px, calc(100dvh - 202px), 566px);
+}
+.entry {
   background: white;
-  color: var(--table);
+  border-radius: 24px;
+  color: #18252b;
+  padding: 34px 36px;
+  font: var(--strong);
+}
+.entry fieldset {
+  border: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.tabs,
+.options {
+  display: flex;
+  color: #161a21;
+}
+.tabs {
+  height: 58.09px;
+  border-radius: 14px;
+  padding: 5px;
+  background: #f3f5f8;
   font: var(--label);
-  border-radius: 13px;
-  width: 222px;
+  margin-bottom: 34.5px;
+}
+.tabs button {
+  flex: 1;
+  color: #56677b;
+  border-radius: 9px;
+}
+.tabs button[aria-pressed='true'] {
+  color: #161a21;
+  background: white;
+}
+.entry label {
+  display: block;
+  margin-bottom: 33.5px;
+}
+.entry input {
+  display: block;
+  width: 100%;
   height: 58px;
-  text-decoration: none;
+  margin-top: 8.69px;
+  background: #f3f5f8;
+  border: 1px solid #dfe2e8;
+  border-radius: 13px;
+  padding: 0 17px;
+  font: var(--control);
+  color: #161a21;
+}
+.entry input::placeholder {
+  color: #526372;
+  font: 400 14px/20px var(--font);
+}
+.options {
+  gap: 12px;
+  margin-top: 8.68px;
+}
+.options button {
+  flex: 1;
+  background: #f3f5f8;
+  border-radius: 13px;
+  height: 52px;
+}
+.options button[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1px #161a21;
+}
+.submit {
+  width: 100%;
+  border-radius: 13px;
+  background: #161a21;
+  color: white;
+  height: 62px;
+  margin-top: 36px;
+  font: var(--label);
+}
+.entry label + .submit {
+  margin-top: -3.5px;
+  display: block;
+}
+.entry p {
+  margin-top: 12px;
+  color: var(--gain);
+}
+.entry :focus-visible {
+  outline-color: var(--table);
+}
+@media (max-height: 755px) {
+  .entry {
+    padding-block: 25px;
+  }
+  .tabs,
+  .entry label {
+    margin-bottom: 26px;
+  }
+  .submit {
+    margin-top: 26px;
+  }
 }

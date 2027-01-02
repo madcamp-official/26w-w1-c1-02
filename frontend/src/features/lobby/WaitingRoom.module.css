@@ -1,0 +1,133 @@
+.lobby,
+.footer {
+  width: min(930px, 100%);
+  margin: auto;
+}
+.row,
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.row {
+  padding-top: clamp(14px, calc(32dvh - 230px), 58px);
+  font: var(--paragraph);
+  letter-spacing: var(--tracking);
+}
+.row h1 {
+  font: var(--price);
+  letter-spacing: -1px;
+}
+.table {
+  margin-top: clamp(52px, calc(15dvh - 57.41px), 77.59px);
+  height: clamp(330px, calc(45dvh + 5px), 410px);
+  box-shadow: inset 0 0 0 2px #ffffff80;
+  border-radius: 112px;
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.seat {
+  position: absolute;
+  top: -35px;
+  left: 124px;
+  width: 216px;
+  height: 72px;
+  border-radius: 36px;
+  background: white;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 13px;
+  white-space: pre;
+  font: var(--emphasis);
+  letter-spacing: var(--tracking);
+}
+.seat:nth-child(2),
+.seat:nth-child(3) {
+  left: auto;
+  right: 124px;
+}
+.seat:nth-child(n + 3) {
+  top: auto;
+  bottom: -35px;
+}
+.seat[data-empty='true'] {
+  border: 2px dashed #fff9;
+  background: var(--table);
+  font: var(--paragraph);
+  color: white;
+}
+.seat span {
+  font: var(--logo);
+  color: #151922;
+}
+.seat:nth-child(2) span,
+.seat:nth-child(3) span {
+  color: var(--gain);
+}
+.seat small {
+  font: var(--badge);
+  color: var(--host);
+}
+.code {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font: var(--label);
+  height: 206.14px;
+}
+.code strong {
+  margin: 10px 0 26px;
+  font: var(--room-code);
+  letter-spacing: 6px;
+}
+.code button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  font: var(--control);
+  width: 148px;
+  height: 50px;
+  border-radius: 12px;
+  border: 1px solid #ffffff90;
+}
+.footer {
+  margin-top: clamp(52px, calc(16dvh - 64px), 80px);
+  font: var(--label);
+}
+.footer button {
+  width: 222px;
+  height: 58px;
+  background: white;
+  color: var(--table);
+  border-radius: 13px;
+  font: var(--label);
+}
+
+.seat b {
+  max-width: 132px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.seat em {
+  font-style: normal;
+  margin-left: -9px;
+}
+.seat {
+  padding: 0 14px;
+}
+.seat small,
+.seat em,
+.seat span {
+  flex: none;
+}
+.footer {
+  height: 58px;
+}
+.footer p {
+  font: var(--paragraph);
+}

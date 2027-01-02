@@ -7,7 +7,9 @@ for (const [width, height] of [
   test('같은 방에서 6개 상태를 표시한다 ' + width, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height })
     await page.goto('/')
-    await page.getByText('대기실 미리보기').click()
+    await page.screenshot({ path: testInfo.outputPath('home.png') })
+    await page.getByLabel('닉네임').fill('지민')
+    await page.locator('button[type=submit]').click()
     await expect(page.getByRole('heading')).toHaveText('대기실')
     const url = page.url()
     const capture = async (name: string) => {
@@ -29,6 +31,7 @@ for (const [width, height] of [
       })
       expect((await page.getByRole('timer').boundingBox())?.x).toBe(242)
     }
+    await page.keyboard.press('Shift+d')
     for (const [value, title] of Object.entries({
       CHECK: '소문 확인',
       TRADE: '거래',
@@ -48,6 +51,7 @@ for (const [width, height] of [
       if (value === 'FINISHED') await expect(page.getByRole('timer')).toHaveCount(0)
     }
     await page.getByRole('button', { name: '나가기' }).click()
+    await page.getByRole('dialog').getByText('나가기').click()
     await expect(page).toHaveURL('/')
   })
 }
@@ -55,13 +59,13 @@ for (const [width, height] of [
 test('방 코드 검증 및 모의 상태 조회', async ({ page }) => {
   await page.goto('/rooms/AAAAAA')
   await expect(page.getByRole('alert')).toContainText('다시 입장')
-  await page.getByText('대기실 미리보기').click()
+  await page.getByLabel('닉네임').fill('지민')
+  await page.locator('button[type=submit]').click()
   await page.getByRole('button', { name: '게임 시작' }).click()
   const timer = page.getByRole('timer')
   await expect(timer).toBeVisible()
   const initial = await timer.textContent()
   await expect(timer).not.toHaveText(initial!)
-  await page.keyboard.press('Shift+d')
   await expect(page.getByRole('combobox')).toHaveCount(0)
   await page.keyboard.press('Shift+d')
   await expect(page.getByRole('combobox')).toBeVisible()

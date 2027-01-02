@@ -1,0 +1,50 @@
+.center {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+}
+.center h1 {
+  font: var(--number);
+  letter-spacing: -1px;
+}
+.center button {
+  margin-top: 40px;
+  width: 222px;
+  height: 58px;
+  background: white;
+  color: var(--table);
+  border-radius: 13px;
+  font: var(--label);
+}
+.dialog {
+  width: 400px;
+  border: 0;
+  border-radius: 24px;
+  padding: 34px 36px;
+  color: var(--ink);
+  text-align: center;
+}
+.dialog::backdrop {
+  background: #0005;
+}
+.dialog h2 {
+  font: var(--logo);
+  margin: 0 0 12px;
+}
+.dialog div {
+  display: flex;
+  gap: 12px;
+  margin-top: 32px;
+}
+.dialog button {
+  flex: 1;
+  background: #f3f5f8;
+  border-radius: 13px;
+  height: 52px;
+  font: var(--label);
+}
+.dialog button:last-child {
+  background: var(--table);
+  color: white;
+}

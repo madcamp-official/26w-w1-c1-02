@@ -1,0 +1,293 @@
+.frame {
+  container-type: size;
+  border: 2px solid white;
+  border-radius: 24px;
+  overflow: hidden;
+  position: relative;
+}
+.stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  font: 600 2.2cqw/1.4 var(--font);
+  padding: 0 2.4cqw;
+}
+.top,
+.bar,
+.price {
+  display: flex;
+  align-items: center;
+}
+.top {
+  height: 6cqw;
+  gap: 1cqw;
+  font: 700 2.86cqw var(--font);
+  letter-spacing: -0.1cqw;
+}
+.top img {
+  width: 3.4cqw;
+}
+.top small,
+.bar small,
+.price small {
+  margin-left: auto;
+  font: 600 1.7cqw var(--font);
+}
+.bar {
+  height: 7cqw;
+  margin-top: 3cqw;
+  font-size: 1.7cqw;
+}
+.bar b {
+  color: var(--accent);
+  font-size: 2.75cqw;
+}
+.trade,
+.cards,
+.chat {
+  position: absolute;
+  inset: 18% 2.4% 21%;
+  display: flex;
+  gap: 1.5cqw;
+  color: #18252b;
+}
+.market,
+.trade aside,
+.chat,
+.cards div {
+  background: white;
+  border-radius: 2cqw;
+  padding: 2.25cqw;
+}
+.market {
+  width: 71%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.trade aside {
+  flex: 1;
+  font: 700 2cqw var(--font);
+}
+.trade p {
+  font: 400 1.55cqw/1.45 var(--font);
+  margin: 1.5cqw 0 2cqw;
+}
+.trade b,
+.tickers strong {
+  display: block;
+}
+.tickers {
+  display: flex;
+  justify-content: space-between;
+}
+.tickers div {
+  width: 24%;
+  font-size: 1.55cqw;
+  padding: 1cqw;
+}
+.tickers div:nth-child(3) {
+  box-shadow: inset 0 0 0 1px;
+  border-radius: 0.8cqw;
+}
+.price {
+  font-size: 3.1cqw;
+  gap: 0.7cqw;
+}
+.price span,
+.price small {
+  font-size: 1.34cqw;
+}
+.price span {
+  color: var(--gain);
+}
+.market svg {
+  width: 100%;
+  height: 43%;
+  fill: #535c69;
+  font: 400 15px var(--font);
+}
+.order {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  gap: 2cqw;
+  font-size: 1.35cqw;
+}
+.order strong {
+  display: block;
+  text-align: center;
+  border: 1px solid #dfe2e8;
+  padding: 1cqw;
+  margin: 1cqw 0;
+  border-radius: 0.8cqw;
+  font-size: 1.6cqw;
+}
+.order div + div strong {
+  display: inline-block;
+  background: #eff1f5;
+  padding: 1.8cqw 1cqw;
+  width: 49%;
+  font-size: 1.38cqw;
+}
+.order div + div strong:first-child {
+  background: var(--gain);
+  color: white;
+  animation: buy 9s infinite;
+}
+.done {
+  position: absolute;
+  right: 2.4%;
+  bottom: 11%;
+  color: var(--table);
+  background: white;
+  padding: 1cqw 2cqw;
+  border-radius: 1cqw;
+  font-size: 1.6cqw;
+}
+.cards {
+  justify-content: center;
+  gap: 3cqw;
+  opacity: 0;
+  animation: showCards 9s infinite;
+}
+.cards div {
+  width: 32cqw;
+  padding: 3cqw;
+}
+.cards div:first-child {
+  animation: play 9s infinite;
+}
+.cards b {
+  font-size: 3cqw;
+  color: var(--loss);
+}
+.cards div + div b {
+  color: var(--gain);
+}
+.cards strong {
+  display: block;
+  font-size: 9cqw;
+}
+.cards small {
+  font-size: 2.6cqw;
+}
+.cards p {
+  margin-top: 5cqw;
+  font-weight: 400;
+}
+.chat {
+  display: block;
+  inset-inline: 12%;
+  padding: 3cqw;
+  opacity: 0;
+  animation: chat 9s infinite;
+  font-size: 2.5cqw;
+}
+.chat div {
+  font-size: 1.6cqw;
+  margin-top: 1.6cqw;
+  animation: message 9s infinite;
+}
+.chat p {
+  padding: 1cqw 1.5cqw;
+  background: #f3f5f8;
+  border-radius: 1cqw;
+  width: fit-content;
+  margin-top: 0.4cqw;
+  font-size: 1.95cqw;
+}
+.chat div:nth-child(2) {
+  text-align: right;
+  animation-delay: 0.35s;
+}
+.chat div:nth-child(2) p {
+  margin-left: auto;
+  background: var(--table);
+  color: white;
+}
+.chat div:nth-child(3) {
+  animation-delay: 0.7s;
+}
+.chat div:nth-child(4) {
+  animation-delay: 1.05s;
+}
+.trade,
+.done {
+  animation: trade 9s infinite;
+}
+@keyframes trade {
+  0%,
+  27%,
+  88%,
+  100% {
+    opacity: 1;
+  }
+  30%,
+  85% {
+    opacity: 0;
+  }
+}
+@keyframes buy {
+  15%,
+  24% {
+    transform: scale(1);
+  }
+  19% {
+    transform: scale(0.9);
+  }
+}
+@keyframes showCards {
+  0%,
+  30%,
+  57%,
+  100% {
+    opacity: 0;
+  }
+  33%,
+  54% {
+    opacity: 1;
+  }
+}
+@keyframes play {
+  38% {
+    transform: none;
+  }
+  44%,
+  50% {
+    transform: translateY(-2cqw);
+    box-shadow: 0 0 0 0.6cqw var(--accent);
+  }
+  56%,
+  100% {
+    transform: translateY(-9cqw);
+  }
+}
+@keyframes chat {
+  0%,
+  57%,
+  85%,
+  100% {
+    opacity: 0;
+  }
+  60%,
+  82% {
+    opacity: 1;
+  }
+}
+@keyframes message {
+  0%,
+  60% {
+    opacity: 0;
+    transform: translateY(2cqw);
+  }
+  63%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .frame * {
+    animation: none !important;
+  }
+}
