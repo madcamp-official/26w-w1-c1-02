@@ -1,7 +1,18 @@
+import { Ranking } from '../features/results/Ranking'
+import { RoundResult, Announcement } from '../features/results/RoundResult'
+import { Review } from '../features/results/Review'
 import { Trading } from '../features/trading/Trading'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Navigate, useBlocker, useNavigate, useOutletContext, useParams } from 'react-router'
+import {
+  Navigate,
+  useBlocker,
+  useLocation,
+  useMatch,
+  useNavigate,
+  useOutletContext,
+  useParams,
+} from 'react-router'
 import type { RoomSession } from '../app/SessionRoot'
 import { roomQuery, screens, type Session } from '../game/room'
 import { ApiError } from '../shared/api/request'
@@ -55,9 +66,23 @@ function ConnectedRoom({ session }: { session: Session }) {
     return () => clearTimeout(id)
   }, [intro])
   const navigate = useNavigate()
+  const path = '/rooms/' + session.code
+  const location = useLocation()
+  const reviewing = !!useMatch('/rooms/:code/review')
+  const [returned, setReturned] = useState(false)
+  const finished = data?.status === 'FINISHED' && !!data.me
+  useEffect(() => {
+    if (data && !finished && reviewing) navigate(path, { replace: true })
+  }, [data, finished, reviewing, navigate, path])
+  useEffect(() => {
+    if (!finished) setReturned(false)
+    return () => {
+      if (finished) client.removeQueries({ queryKey: ['review', session.code, session.playerId] })
+    }
+  }, [finished, client, session])
   const expired = error instanceof ApiError && [401, 403, 404].includes(error.status)
   const blocker = useBlocker(
-    ({ nextLocation }) => !expired && nextLocation.pathname !== '/rooms/' + session.code,
+    ({ nextLocation }) => !expired && ![path, path + '/review'].includes(nextLocation.pathname),
   )
   const dialog = useRef<HTMLDialogElement>(null)
   const blocked = blocker.state === 'blocked'
@@ -86,7 +111,7 @@ function ConnectedRoom({ session }: { session: Session }) {
   const players = data?.players.filter((p) => !p.hasLeft && !p.isBot) ?? []
   const host = players.some((p) => p.playerId === session.playerId && p.isHost)
   const screen = data?.status === 'PLAYING' ? data.phase : data?.status
-  const waiting = screen === 'LOBBY' || (screen === 'FINISHED' && !data?.me)
+  const waiting = screen === 'LOBBY' || (screen === 'FINISHED' && (!data?.me || returned))
   function cancel() {
     if (blocker.state === 'blocked' && !leave.isPending) {
       leave.reset()
@@ -95,7 +120,7 @@ function ConnectedRoom({ session }: { session: Session }) {
   }
   return (
     <>
-      <Header finished={screen === 'FINISHED' && !waiting} onExit={exit} />
+      <Header finished={finished && !waiting && !reviewing} onExit={reviewing ? undefined : exit} />
       {error && (
         <p className={styles.notice} role="alert">
           연결을 확인하고 있어요. 잠시만 기다려 주세요.
@@ -119,6 +144,9 @@ function ConnectedRoom({ session }: { session: Session }) {
         <div data-phase-intro="" className={styles.intro} aria-hidden="true">
           {screens[playing.phase]}
         </div>
+      )}
+      {playing && intro === phaseKey && playing.phase === 'RESULT' && (
+        <Announcement state={playing} />
       )}
       {data && screen && (
         <main>
@@ -148,12 +176,30 @@ function ConnectedRoom({ session }: { session: Session }) {
               session={session}
               locked={!!error || remaining === 0 || blocked}
             />
-          ) : (
-            <div className={styles.center}>
-              <h1>{screens[screen]}</h1>
-              {screen === 'FINISHED' && <button onClick={exit}>로비로 돌아가기</button>}
-            </div>
-          )}
+          ) : playing?.phase === 'RESULT' ? (
+            <RoundResult
+              key={phaseKey}
+              session={session}
+              state={playing}
+              locked={!!error || remaining === 0 || blocked}
+            />
+          ) : data.status === 'FINISHED' ? (
+            reviewing ? (
+              <Review
+                state={data}
+                session={session}
+                back={() =>
+                  location.state?.fromRanking ? navigate(-1) : navigate(path, { replace: true })
+                }
+              />
+            ) : (
+              <Ranking
+                state={data}
+                review={() => navigate(path + '/review', { state: { fromRanking: true } })}
+                wait={() => setReturned(true)}
+              />
+            )
+          ) : null}
           {Preview && host && (
             <Suspense>
               <Preview session={session} screen={screen} />

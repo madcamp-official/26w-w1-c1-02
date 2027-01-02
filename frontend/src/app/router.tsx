@@ -15,7 +15,7 @@ export const createRouter = () =>
       ),
       children: [
         { index: true, Component: Home },
-        { path: 'rooms/:code', Component: RoomLayout },
+        { path: 'rooms/:code', Component: RoomLayout, children: [{ path: 'review' }] },
         { path: '*', element: <Navigate to="/" replace /> },
       ],
     },

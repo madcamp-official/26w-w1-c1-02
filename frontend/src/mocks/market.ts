@@ -22,7 +22,7 @@ export const companies = [
 export function initialPortfolio(): Portfolio {
   return { cash: 10000000, tradeCount: 0, holdings: [] }
 }
-export function execute(account: Portfolio, body: Partial<Order>) {
+export function execute(account: Portfolio, body: Partial<Order>, stocks: Company[]) {
   const { companyId, side, quantity } = body
   if (
     !quantity ||
@@ -31,7 +31,7 @@ export function execute(account: Portfolio, body: Partial<Order>) {
     (side !== 'BUY' && side !== 'SELL')
   )
     return HttpResponse.json({ message: '주문 수량과 매매 구분을 확인해 주세요.' }, { status: 400 })
-  const company = companies.find((c) => c.companyId === companyId)
+  const company = stocks.find((c) => c.companyId === companyId)
   if (!company) return HttpResponse.json({ message: '종목을 찾을 수 없어요.' }, { status: 404 })
   const old = account.holdings.find((h) => h.companyId === companyId)
   const held = old?.quantity ?? 0

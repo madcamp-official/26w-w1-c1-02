@@ -1,13 +1,15 @@
-import { companies, execute, initialPortfolio } from './market'
+import { execute, initialPortfolio } from './market'
 import type { Order, Portfolio } from '../game/market'
 import { http, HttpResponse, getResponse } from 'msw'
 import type { Plugin } from 'vite'
 import type { RoomState, Screen, Player } from '../game/room'
 
-import { clues } from './clues'
+import { cards } from './scenarios'
+import { assets, newMatch, settle, type Match } from './settlement'
 type Member = Player & {
   account: Portfolio
   finishedTrading: boolean
+  resultReady: boolean
   token: string
   lastSeen: number
   shared: boolean | null
@@ -19,7 +21,7 @@ type Room = {
   since: number
   roundSeconds: 30 | 120
   nextId: number
-  lastParticipantId?: number
+  match: Match
 }
 const rooms = new Map<string, Room>()
 const seconds = { SHARE: 20, CHECK: 40, TRADE: 40, RESULT: 20 }
@@ -29,6 +31,7 @@ function add(room: Room, nickname: string, isBot = false) {
     nickname,
     account: initialPortfolio(),
     finishedTrading: false,
+    resultReady: false,
     shared: null,
     checked: false,
     isBot,
@@ -45,32 +48,73 @@ function add(room: Room, nickname: string, isBot = false) {
 function cleanup() {
   for (const [code, room] of rooms) {
     const idle = room.screen === 'LOBBY' || room.screen === 'FINISHED'
-    room.players = room.players.filter((p) =>
-      idle ? !p.hasLeft && !p.isBot && Date.now() - p.lastSeen < 120000 : true,
-    )
+    if (idle)
+      for (const p of room.players)
+        if (!p.isBot && Date.now() - p.lastSeen >= 120000) p.hasLeft = true
+    if (room.screen === 'LOBBY') room.players = room.players.filter((p) => !p.isBot && !p.hasLeft)
     const host = room.players.find((p) => !p.isBot && !p.hasLeft)
     if (!host) rooms.delete(code)
-    else host.isHost = true
+    else
+      room.players.forEach((p) => {
+        p.isHost = p === host
+      })
   }
 }
-function select(room: Room, screen: Screen) {
-  if (screen === 'FINISHED') room.lastParticipantId = room.nextId - 1
-  const newGame = room.screen === 'LOBBY' || room.screen === 'FINISHED'
-  room.screen = screen
-  room.since = Date.now()
-  if (screen === 'LOBBY' || screen === 'SHARE')
-    room.players = room.players.filter((p) => !p.isBot && !p.hasLeft)
-  if (screen !== 'LOBBY' && screen !== 'FINISHED')
-    while (room.players.length < 4)
-      add(room, ['여우', '고래', '불개미'][room.players.length - 1], true)
+function beginRound(room: Room) {
+  room.screen = 'SHARE'
+  room.match.result = null
   room.players.forEach((p, i) => {
     p.checked = false
     p.finishedTrading = false
-    if (screen === 'LOBBY' || newGame) p.account = initialPortfolio()
-    else if (screen === 'SHARE') p.account.tradeCount = 0
-    if (screen === 'SHARE' || screen === 'LOBBY') p.shared = p.isBot ? i !== 1 : null
-    else p.shared ??= true
+    p.resultReady = false
+    p.account.tradeCount = 0
+    p.shared = p.isBot
+      ? (room.match.round + i) % 3 !== 2
+      : p.hasLeft || !p.isConnected
+        ? true
+        : null
   })
+}
+function select(room: Room, screen: Screen) {
+  if (
+    screen === 'LOBBY' ||
+    room.screen === 'LOBBY' ||
+    room.screen === 'FINISHED' ||
+    (room.screen === 'RESULT' && screen !== 'FINISHED')
+  ) {
+    room.match = newMatch()
+    room.players = room.players.filter((p) => !p.isBot && !p.hasLeft)
+    room.players.forEach((p) => {
+      p.account = initialPortfolio()
+      p.isConnected = true
+      p.lastSeen = Date.now()
+    })
+    if (screen === 'LOBBY') {
+      room.screen = screen
+      return
+    }
+    while (room.players.length < 4)
+      add(room, ['여우', '고래', '불개미'][room.players.length - 1], true)
+    beginRound(room)
+  }
+  room.since = Date.now()
+  if (screen === 'SHARE') beginRound(room)
+  else {
+    room.players.forEach((p) => {
+      p.shared ??= true
+      p.checked = false
+      p.finishedTrading = false
+    })
+    if (screen === 'RESULT' || screen === 'FINISHED') {
+      settle(room.match, room.players)
+      while (screen === 'FINISHED' && room.match.round < 6) {
+        room.match.round++
+        beginRound(room)
+        settle(room.match, room.players)
+      }
+    }
+    room.screen = screen
+  }
 }
 
 function ready(p: Member, screen: Screen) {
@@ -81,7 +125,9 @@ function ready(p: Member, screen: Screen) {
       ? p.shared !== null
       : screen === 'TRADE'
         ? p.finishedTrading
-        : screen === 'CHECK' && p.checked)
+        : screen === 'RESULT'
+          ? p.resultReady
+          : screen === 'CHECK' && p.checked)
   )
 }
 function duration(room: Room, phase: keyof typeof seconds) {
@@ -95,13 +141,23 @@ function advance(room: Room) {
     p.isConnected = !p.hasLeft && (p.isBot || now - p.lastSeen < 10000)
     if (!p.isConnected) p.shared ??= true
   }
-  while (room.screen === 'SHARE' || room.screen === 'CHECK' || room.screen === 'TRADE') {
+  while (true) {
     const deadline = room.since + duration(room, room.screen) * 1000
     if (now < deadline && !room.players.every((p) => ready(p, room.screen))) break
     room.players.forEach((p) => {
       p.shared ??= true
     })
-    room.screen = room.screen === 'SHARE' ? 'CHECK' : room.screen === 'CHECK' ? 'TRADE' : 'RESULT'
+    if (room.screen === 'RESULT') {
+      if (room.match.round === 6) {
+        room.screen = 'FINISHED'
+        break
+      }
+      room.match.round++
+      beginRound(room)
+    } else if (room.screen === 'TRADE') {
+      settle(room.match, room.players)
+      room.screen = 'RESULT'
+    } else room.screen = room.screen === 'SHARE' ? 'CHECK' : 'TRADE'
     room.since = Math.min(now, deadline)
   }
 }
@@ -120,19 +176,23 @@ function state(room: Room, member: Member): RoomState {
   const base = { players, roundSeconds: room.roundSeconds }
   const screen = room.screen
   if (screen === 'LOBBY') return { ...base, status: screen, phase: null, me: null }
+  const { stocks, ranking, round, result } = room.match
+  const account = { ...member.account, playerId, totalAsset: assets(member, stocks) }
   if (screen === 'FINISHED')
     return {
       ...base,
       status: screen,
       phase: null,
-      me: playerId > (room.lastParticipantId ?? 0) ? null : { playerId, totalAsset: 12348000 },
+      companies: stocks,
+      ranking,
+      me: ranking.some((r) => r.playerId === playerId) ? account : null,
     }
-  const pair = clues[room.players.indexOf(member)]
+  const pair = cards(round, room.players.indexOf(member))
   const rumors =
     screen === 'SHARE'
       ? []
       : room.players.map((p, i) => {
-          const card = clues[i][p.shared === false ? 'false' : 'true']
+          const card = cards(round, i)[p.shared === false ? 'false' : 'true']
           return { playerId: p.playerId, text: card.text, summary: card.summary }
         })
   // Chat order follows the PC design, independently of seat order.
@@ -141,7 +201,8 @@ function state(room: Room, member: Member): RoomState {
     ...base,
     status: 'PLAYING',
     phase: screen,
-    round: 1,
+    round,
+    result,
     remainingSeconds: Math.max(
       0,
       duration(room, screen) - Math.floor((Date.now() - room.since) / 1000),
@@ -149,12 +210,10 @@ function state(room: Room, member: Member): RoomState {
     readyCount: room.players.filter((p) => !p.hasLeft && ready(p, screen)).length,
     myClue: { true: pair.true, false: pair.false, sharedIsTrue: member.shared },
     rumors,
-    companies,
+    companies: stocks,
     me: {
-      ...member.account,
-      playerId,
+      ...account,
       isReady: ready(member, screen),
-      totalAsset: screen === 'RESULT' ? 10182400 : 10000000,
     },
   }
 }
@@ -172,7 +231,14 @@ async function entry(request: Request, code?: string) {
     do {
       code = crypto.randomUUID().slice(0, 6).toUpperCase()
     } while (rooms.has(code))
-    const room: Room = { players: [], screen: 'LOBBY', roundSeconds, nextId: 1, since: Date.now() }
+    const room: Room = {
+      match: newMatch(),
+      players: [],
+      screen: 'LOBBY',
+      roundSeconds,
+      nextId: 1,
+      since: Date.now(),
+    }
     rooms.set(code, room)
     return HttpResponse.json({ code, ...add(room, nickname) }, { status: 201 })
   }
@@ -180,9 +246,8 @@ async function entry(request: Request, code?: string) {
   if (!room) return fail(404, '방을 찾을 수 없어요. 코드를 확인해 주세요.')
   if (room.screen !== 'LOBBY' && room.screen !== 'FINISHED')
     return fail(409, '이미 게임이 시작됐어요.')
-  const people = room.players.filter((p) => !p.isBot)
+  const people = room.players.filter((p) => !p.isBot && !p.hasLeft)
   if (people.length >= 4) return fail(409, '방이 가득 찼어요.')
-  room.players = people
   return HttpResponse.json(add(room, nickname), { status: 201 })
 }
 
@@ -207,6 +272,12 @@ const handlers = [
     me.isConnected = true
     if (request.method === 'GET' && params.action === 'state')
       return HttpResponse.json(state(room, me))
+    if (request.method === 'GET' && params.action === 'review') {
+      if (room.screen !== 'FINISHED') return fail(409, '게임이 아직 끝나지 않았어요.')
+      if (!room.match.ranking.some((p) => p.playerId === me.playerId))
+        return fail(403, '이번 판의 참가자만 볼 수 있어요.')
+      return HttpResponse.json({ rounds: room.match.rounds })
+    }
     if (request.method !== 'POST') return fail(405, '지원하지 않는 요청이에요.')
     if (params.action === 'leave') {
       me.hasLeft = true
@@ -225,9 +296,16 @@ const handlers = [
     }
     if (params.action === 'trades') {
       if (room.screen !== 'TRADE' || me.finishedTrading) return fail(409, '거래가 종료됐어요.')
-      return execute(me.account, body ?? {})
+      return execute(me.account, body ?? {}, room.match.stocks)
     }
     if (params.action === 'ready') {
+      if (body?.phase === 'RESULT') {
+        if (room.screen !== 'RESULT' || me.resultReady)
+          return fail(409, '이미 결과 확인이 끝났어요.')
+        me.resultReady = true
+        advance(room)
+        return HttpResponse.json({ isReady: true })
+      }
       if (body?.phase === 'TRADE') {
         if (room.screen !== 'TRADE' || me.finishedTrading) return fail(409, '거래가 종료됐어요.')
         me.finishedTrading = true

@@ -1,0 +1,87 @@
+import type { Company, Portfolio } from '../game/market'
+import type { Rank, ReviewRound, Result } from '../game/results'
+import { cards, stories, effects } from './scenarios'
+import { execute, companies } from './market'
+
+export function newMatch() {
+  return {
+    round: 1,
+    stocks: structuredClone(companies),
+    rounds: [] as ReviewRound[],
+    result: null as Result | null,
+    ranking: [] as Rank[],
+  }
+}
+export type Match = ReturnType<typeof newMatch>
+type Participant = { playerId: number; account: Portfolio; shared: boolean | null; isBot: boolean }
+export function assets(player: Participant, stocks: Company[]) {
+  return player.account.holdings.reduce(
+    (sum, h) => sum + h.quantity * (stocks.find((c) => c.companyId === h.companyId)?.price ?? 0),
+    player.account.cash,
+  )
+}
+export function rank(players: Participant[], stocks: Company[]): Rank[] {
+  const rows = players
+    .map((p) => ({ playerId: p.playerId, totalAsset: assets(p, stocks) }))
+    .sort((a, b) => b.totalAsset - a.totalAsset)
+  return rows.map((row) => ({
+    ...row,
+    rank: rows.findIndex((r) => r.totalAsset === row.totalAsset) + 1,
+    profitRate: (row.totalAsset / 10000000 - 1) * 100,
+  }))
+}
+export function settle(match: Match, players: Participant[]) {
+  const { round, stocks, rounds } = match
+  if (rounds.length >= round) return
+  const before = players.map((p) => assets(p, stocks))
+  const events = players.map((p, i) => {
+    if (p.isBot)
+      execute(
+        p.account,
+        { companyId: stocks[(round + i - 1) % 4].companyId, quantity: 3 + i, side: 'BUY' },
+        stocks,
+      )
+    const pair = cards(round, i)
+    return {
+      playerId: p.playerId,
+      isTrue: p.shared ?? true,
+      trueText: pair.true.text,
+      falseText: pair.false.text,
+      effects: effects(round, i),
+    }
+  })
+  const prices = stocks.map((stock, i) => {
+    const { companyId, price: previous } = stock
+    const delta = events
+      .flatMap((e) => e.effects)
+      .filter((e) => e.companyId === companyId)
+      .reduce((n, e) => n + e.changeRate, 0)
+    const basePrice = Math.round(
+      (rounds.at(-1)?.prices[i].basePrice ?? previous) * (1 + delta / 100),
+    )
+    // Illustrative adjustments until the backend defines the supply and demand model.
+    const correctionRate = round === 6 ? 0 : [0, 3, -3, 0][(round + i) % 4]
+    const price = Math.round(basePrice * (1 + correctionRate / 100))
+    stock.changeAmount = price - previous
+    stock.changeRate = (stock.changeAmount / previous) * 100
+    stock.price = price
+    stock.mood = correctionRate > 0 ? 'HOT' : correctionRate < 0 ? 'COLD' : null
+    stock.history.push({ round, price })
+    return { companyId, price, basePrice, correctionRate }
+  })
+  const [title, explanation] = stories[round - 1]
+  rounds.push({ round, title, explanation, events, prices })
+  match.result = {
+    profits: players.map((p, i) => ({
+      playerId: p.playerId,
+      profit: assets(p, stocks) - before[i],
+    })),
+    events: events.map(({ playerId, isTrue, trueText, effects }) => ({
+      playerId,
+      isTrue,
+      trueText,
+      effects,
+    })),
+  }
+  if (round === 6) match.ranking = rank(players, stocks)
+}

@@ -1,3 +1,4 @@
+import type { Rank, Result } from './results'
 import type { Company, Portfolio } from './market'
 import { queryOptions } from '@tanstack/react-query'
 import { request } from '../shared/api/request'
@@ -33,13 +34,22 @@ export type Playing = Base & {
   remainingSeconds: number
   companies: Company[]
   me: Me & Portfolio & { isReady: boolean }
+  result: Result | null
   readyCount: number
   myClue: Clue
   rumors: Rumor[]
 }
+export type Finished = Base & {
+  status: 'FINISHED'
+  phase: null
+  me: (Me & Portfolio) | null
+  companies: Company[]
+  ranking: Rank[]
+}
 export type RoomState =
+  | Finished
   | Playing
-  | (Base & { status: 'LOBBY' | 'FINISHED'; phase: null; me: Me | null })
+  | (Base & { status: 'LOBBY'; phase: null; me: Me | null })
 
 export function roomQuery({ code, playerId, token }: Session) {
   return queryOptions({

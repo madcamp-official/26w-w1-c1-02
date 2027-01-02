@@ -1,0 +1,234 @@
+.final {
+  width: min(1020px, 100%);
+  margin: auto;
+  height: calc(100dvh - 76px);
+  min-height: 615px;
+  display: grid;
+  grid-template-rows: 250px minmax(0, 1fr) 96px;
+}
+.hero {
+  position: relative;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: end;
+  padding-bottom: 28px;
+  isolation: isolate;
+  pointer-events: none;
+}
+.rays,
+.confetti {
+  position: absolute;
+  z-index: -1;
+  inset: -76px 0 0;
+}
+.rays {
+  background:
+    repeating-conic-gradient(from 4deg at 50% 68%, #ffda521a 0deg 8deg, transparent 8deg 16deg),
+    radial-gradient(ellipse at 50% 65%, #ffda523d, transparent 65%);
+  mask-image: radial-gradient(ellipse at 50% 60%, black, transparent 73%);
+}
+.confetti i {
+  position: absolute;
+  width: 7px;
+  height: 15px;
+  background: #ffd36a;
+}
+.confetti i:nth-child(3n) {
+  background: #ff7961;
+  width: 5px;
+}
+.confetti i:nth-child(4n) {
+  width: 14px;
+  clip-path: polygon(50% 0, 65% 35%, 100% 50%, 65% 65%, 50% 100%, 35% 65%, 0 50%, 35% 35%);
+  background: #fff6ce;
+}
+.crown {
+  height: 96px;
+  flex: none;
+  margin-bottom: 7px;
+}
+.name {
+  display: flex;
+  align-items: center;
+  position: relative;
+  font: var(--number);
+  letter-spacing: -1px;
+  max-width: 90%;
+}
+.name svg {
+  position: absolute;
+  left: -78px;
+  width: 64px;
+  fill: currentColor;
+  color: #ffda74;
+}
+.name svg:nth-of-type(2) {
+  left: auto;
+  right: -78px;
+  transform: scaleX(-1);
+}
+.name b {
+  font: inherit;
+  word-break: keep-all;
+}
+.name[data-long='true'] {
+  font: var(--price);
+  height: 104px;
+}
+.name[data-wide='true'] {
+  font: var(--timer);
+}
+.hero p {
+  font: 700 32px/42px var(--font);
+  margin-top: 11px;
+}
+.hero p strong {
+  margin-left: 24px;
+  color: #ffda74;
+}
+.board {
+  display: grid;
+  grid-template-rows: 54px repeat(4, 1fr) 103px;
+  overflow: hidden;
+  border-radius: 24px;
+  background: white;
+  color: #18252b;
+  height: min(474px, 100%);
+}
+.row {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 11% 1fr 30% 17%;
+  padding: 0 40px;
+  border-bottom: 1px solid #f3f5f8;
+  font: var(--emphasis);
+}
+.row > :nth-last-child(-n + 2) {
+  text-align: right;
+}
+.row > :last-child,
+.row:first-child {
+  font: var(--strong);
+}
+.row b {
+  font: 700 22px/32px var(--font);
+}
+.row[data-me='true'],
+.summary {
+  background: #f3f5f8;
+}
+.row[data-first='true'] {
+  background: #fff4cd;
+  font: 700 24px/34px var(--font);
+}
+.row[data-first='true'] b {
+  font: var(--timer);
+}
+.row small {
+  font: var(--badge);
+  margin-left: 12px;
+  color: var(--host);
+}
+.summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 32px;
+  border-top: 1px solid #dfe2e8;
+  font: var(--strong);
+}
+.summary > div {
+  margin-right: auto;
+}
+.summary p {
+  margin-top: 6px;
+  font: 400 14px/20px var(--font);
+  color: #535c69;
+}
+.summary button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 13px;
+  height: 48px;
+  min-width: 135px;
+}
+.summary button:last-child {
+  color: white;
+  background: #161a21;
+  width: 164px;
+}
+.summary button span {
+  font-size: 23px;
+}
+.final footer {
+  margin-right: max(-86px, calc((1020px - 86vw) / 2));
+}
+.modal {
+  border: 0;
+  border-radius: 24px;
+  padding: 28px 40px;
+  width: 880px;
+  color: var(--ink);
+}
+.modal::backdrop {
+  background: #001e19a6;
+}
+.modal > div,
+.modal nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.modal h2 {
+  margin: 0;
+  font: var(--logo);
+}
+.modal > div button {
+  font-size: 30px;
+}
+.modal nav {
+  margin: 24px 0;
+  gap: 10px;
+}
+.modal nav button {
+  flex: 1;
+  padding: 12px;
+  border-radius: 12px;
+  background: #f3f5f8;
+}
+.modal nav button[aria-pressed='true'] {
+  color: white;
+  background: var(--table);
+}
+.modal section {
+  height: 280px;
+}
+@media (max-height: 865px) {
+  .final {
+    grid-template-rows: 190px minmax(0, 1fr) 74px;
+  }
+  .hero {
+    padding-bottom: 14px;
+  }
+  .crown {
+    height: 72px;
+  }
+  .name {
+    font-size: 64px;
+    line-height: 76px;
+  }
+  .name[data-long='true'] {
+    height: 76px;
+  }
+  .hero p {
+    font: var(--timer);
+    margin-top: 5px;
+  }
+  .board {
+    grid-template-rows: 40px repeat(4, 1fr) 80px;
+  }
+}

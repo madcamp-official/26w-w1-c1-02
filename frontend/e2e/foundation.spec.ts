@@ -62,7 +62,20 @@ for (const [width, height] of [
         await page.keyboard.press('Shift+d')
       }
       if (value === 'RESULT') await expect(page.getByText('10,182,400원')).toBeVisible()
-      if (value === 'FINISHED') await expect(page.getByRole('timer')).toHaveCount(0)
+      if (value === 'RESULT' || value === 'FINISHED') {
+        await page.keyboard.press('Shift+d')
+        await expect(page.locator('[data-phase-intro]')).toHaveCount(0)
+        await capture(value === 'RESULT' ? 'result' : 'ranking')
+        if (value === 'FINISHED') {
+          await expect(page.getByRole('timer')).toHaveCount(0)
+          await page.getByRole('button', { name: '이번 판 돌아보기' }).click()
+          await expect(page.getByLabel('작성자')).toBeVisible()
+          await capture('review')
+          await page.getByRole('button', { name: '최종 순위로 돌아가기' }).click()
+          await expect(page).toHaveURL(url)
+        }
+        await page.keyboard.press('Shift+d')
+      }
     }
     await page.getByRole('button', { name: '나가기' }).click()
     await page.getByRole('dialog').getByText('나가기').click()
